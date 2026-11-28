@@ -163,4 +163,31 @@ public function presaleOrders(): HasMany
             ->where('is_active', true)
             ->get();
     }
+        /*
+    |--------------------------------------------------------------------------
+    | Exchange Requests (درخواست‌های تعویض)
+    |--------------------------------------------------------------------------
+    */
+
+    public function exchangeRequests(): HasMany
+    {
+        return $this->hasMany(ExchangeRequest::class);
+    }
+
+    /**
+     * تعداد تیکت‌های تعویضی که پیام خوانده‌نشده برای کاربر دارند
+     * (برای نشان منوی پنل کاربری).
+     */
+    public function unreadExchangesCount(): int
+    {
+        return $this->exchangeRequests()
+            ->whereHas('messages', fn ($q) => $q
+                ->whereIn('sender_type', [
+                    \App\Models\ExchangeMessage::SENDER_BOT,
+                    \App\Models\ExchangeMessage::SENDER_ADMIN,
+                ])
+                ->whereNull('user_read_at')
+            )
+            ->count();
+    }
 }

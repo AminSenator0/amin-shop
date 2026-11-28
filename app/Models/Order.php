@@ -224,4 +224,71 @@ class Order extends Model
     {
         return $this->hasMany(\App\Models\PresalePayment::class, 'order_id');
     }
+        /*
+    |--------------------------------------------------------------------------
+    | Exchange Requests (درخواست‌های تعویض)
+    |--------------------------------------------------------------------------
+    */
+
+    public function exchanges(): HasMany
+    {
+        return $this->hasMany(ExchangeRequest::class);
+    }
+
+    public function latestExchange(): ?ExchangeRequest
+    {
+        return $this->exchanges()->latest()->first();
+    }
+
+    public function hasOpenExchange(): bool
+    {
+        return $this->exchanges()->open()->exists();
+    }
+
+    /**
+     * آخرین مهلت مجاز ثبت درخواست تعویض (برای نمایش شمارش معکوس در UI).
+     * اگر سفارش اصلاً واجد شرایط زمانی نباشد null برمی‌گرداند.
+     */
+    public function exchangeDeadline(): ?\Carbon\Carbon
+    {
+        $baseDate = match ($this->status) {
+            OrderStatus::Shipped => $this->shipped_at,
+            OrderStatus::Delivered => $this->delivered_at,
+            default => null,
+        };
+
+        if (! $baseDate) {
+            return null;
+        }
+
+        return $baseDate->copy()->addDays((int) config('exchange.window_days', 10));
+    }
+
+    /**
+     * آیا کاربر می‌تواند برای این سفارش درخواست تعویض ثبت کند؟
+     *
+     * شرایط (همه باید برقرار باشند):
+     *  - وضعیت سفارش «ارسال شده» یا «تحویل شده» باشد
+     *  - از تاریخ ارسال/تحویل بیش از window_days روز نگذشته باشد
+     *  - تیکت تعویض باز برای این سفارش وجود نداشته باشد
+     *  - درخواست مرجوعی باز (در انتظار/تایید شده) وجود نداشته باشد
+     */
+    public function canBeExchangedByUser(): bool
+    {
+        if (! in_array($this->status, [OrderStatus::Shipped, OrderStatus::Delivered], true)) {
+            return false;
+        }
+
+        $deadline = $this->exchangeDeadline();
+
+        if (! $deadline || $deadline->isPast()) {
+            return false;
+        }
+
+        if ($this->hasOpenExchange()) {
+            return false;
+        }
+
+        return ! $this->hasOpenReturn();
+    }
 }
