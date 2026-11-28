@@ -126,6 +126,45 @@
                 </form>
             </div>
         @endif
+                {{-- درخواست تعویض --}}
+        @if($exchange = $order->latestExchange())
+            <div class="user-info-card">
+                <h3 class="mb-3 text-sm font-black text-shop-text">درخواست تعویض</h3>
+                <x-user.status-badge :status="$exchange->status" />
+                <ul class="mt-2 space-y-1 text-sm text-shop-muted">
+                    @foreach($exchange->items ?? [] as $exItem)
+                        <li>{{ $exItem['product_name'] ?? '—' }} × {{ to_persian_digits($exItem['quantity'] ?? 1) }}</li>
+                    @endforeach
+                </ul>
+                @if($exchange->admin_note && $exchange->isClosed())
+                    <p class="mt-3 rounded-2xl bg-shop-background px-3 py-2 text-sm text-shop-text">{{ $exchange->admin_note }}</p>
+                @endif
+                <a href="{{ route('user.exchanges.show', $exchange) }}" class="user-action-chip mt-3 w-full justify-center">مشاهده تیکت تعویض</a>
+            </div>
+        @elseif($order->canBeExchangedByUser())
+            <div class="user-info-card" x-data="{ open: false }">
+                <h3 class="mb-2 text-sm font-black text-shop-text">درخواست تعویض</h3>
+                <p class="mb-2 text-sm leading-relaxed text-shop-muted">اگر کالا مشکل دارد یا مایل به تعویض آن هستید، درخواست تعویض ثبت کنید.</p>
+                @if($order->exchangeDeadline())
+                    <p class="mb-4 text-xs font-bold text-amber-600">مهلت ثبت درخواست: تا {{ format_jalali($order->exchangeDeadline(), 'Y/m/d') }}</p>
+                @endif
+                <button type="button" @click="open = !open" class="user-action-chip w-full justify-center">ثبت درخواست تعویض</button>
+                <form x-show="open" x-cloak method="POST" action="{{ route('user.orders.exchanges.store', $order) }}" class="mt-4 space-y-3">
+                    @csrf
+                    <div class="rounded-2xl border border-shop-border/60 p-3 space-y-2">
+                        <p class="text-xs font-bold text-shop-text">اقلام تعویض (تعداد صفر یعنی آن قلم انتخاب نشود)</p>
+                        @foreach($order->items as $item)
+                            <label class="flex items-center justify-between gap-3 text-sm">
+                                <span class="truncate">{{ $item->product_name }}</span>
+                                <input type="number" name="items[{{ $item->id }}]" value="{{ old('items.'.$item->id, 0) }}" min="0" max="{{ $item->quantity }}" class="input-shop w-20 px-2 py-1 text-center text-sm" dir="ltr">
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('items')<p class="text-sm text-rose-600">{{ $message }}</p>@enderror
+                    <button type="submit" class="btn-primary w-full !text-sm">شروع تیکت تعویض</button>
+                </form>
+            </div>
+        @endif
     </div>
 </div>
 
