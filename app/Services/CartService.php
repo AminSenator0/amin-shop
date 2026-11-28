@@ -12,7 +12,7 @@ class CartService
 {
     public function add(int $productId, int $quantity = 1, ?string $selectedSize = null, ?string $selectedColor = null, array $customFields = []): void
     {
-        $product = Product::with(['category', 'brand', 'images'])->findOrFail($productId);
+        $product = Product::with(['category', 'brand', 'images', 'customFields.optionDetails'])->findOrFail($productId);
 
         if (!$product->is_active) {
             throw new \RuntimeException('این محصول در حال حاضر غیرفعال است.');
@@ -29,7 +29,8 @@ class CartService
             throw new \RuntimeException('سبد خرید شما حاوی محصولات پیش‌فروش است. لطفاً ابتدا آن‌ها را تکمیل یا حذف کنید.');
         }
 
-        $price = $product->finalPrice();
+        // اعتبارسنجی و نرمال‌سازی فیلدهای سفارشی + محاسبه قیمت گزینه‌ها
+        [$customFields, $price] = $this->resolveCustomFields($product, $customFields);
 
         $lineKey = $this->buildLineKey($productId, $selectedSize, $selectedColor, $customFields);
 
@@ -53,6 +54,75 @@ class CartService
         }
 
         Session::put('cart', $cart);
+    }
+
+    /**
+     * اعتبارسنجی و نرمال‌سازی فیلدهای سفارشی محصول.
+     *
+     * - فیلد اجباری بدون مقدار → خطا
+     * - گزینه‌ای که در لیست گزینه‌های فیلد نیست → خطا (ضد دستکاری)
+     * - کلیدهای ناشناخته در ورودی حذف می‌شوند (ضد تزریق)
+     * - مقدارها به فرمت one-format نرمال می‌شوند: {fieldId: {label, value}}
+     * - قیمت: اگر گزینه انتخاب‌شده قیمت اختصاصی داشته باشد، آخرین گزینه‌ی
+     *   قیمت‌دار (به ترتیب فیلدها) قیمت نهایی را تعیین می‌کند — هم‌منطق
+     *   اسکریپت صفحه محصول تا قیمت نمایشی و پرداختی یکی بماند.
+     */
+    private function resolveCustomFields(Product $product, array $input): array
+    {
+        $fields = $product->customFields;
+
+        if ($fields->isEmpty()) {
+            return [[], (int) $product->finalPrice()];
+        }
+
+        $normalized = [];
+        $price = (int) $product->finalPrice();
+
+        foreach ($fields as $field) {
+            $raw = $input[$field->id] ?? null;
+
+            // سازگاری با هر دو فرمت (قدیمی: مقدار ساده / جدید: آرایه با value)
+            $value = is_array($raw)
+                ? trim((string) ($raw['value'] ?? ''))
+                : trim((string) ($raw ?? ''));
+
+            if ($value === '') {
+                if ($field->is_required) {
+                    throw new \RuntimeException("لطفاً فیلد «{$field->label}» را تکمیل کنید.");
+                }
+
+                continue;
+            }
+
+            if (mb_strlen($value) > 500) {
+                throw new \RuntimeException("مقدار فیلد «{$field->label}» بیش از حد مجاز طولانی است.");
+            }
+
+            if ($field->type === 'email' && ! filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                throw new \RuntimeException("فیلد «{$field->label}» باید یک ایمیل معتبر باشد.");
+            }
+
+            if ($field->type === 'select') {
+                $options = is_array($field->options) ? $field->options : [];
+
+                if (! in_array($value, $options, true)) {
+                    throw new \RuntimeException("گزینه انتخاب‌شده برای «{$field->label}» معتبر نیست.");
+                }
+
+                $detail = $field->optionDetails->firstWhere('value', $value);
+
+                if ($detail && $detail->hasCustomPrice()) {
+                    $price = (int) $detail->price;
+                }
+            }
+
+            $normalized[$field->id] = [
+                'label' => $field->label,
+                'value' => $value,
+            ];
+        }
+
+        return [$normalized, $price];
     }
 
  
