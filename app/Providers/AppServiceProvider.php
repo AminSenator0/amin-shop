@@ -164,6 +164,10 @@ class AppServiceProvider extends ServiceProvider
                     'openReturnsCount' => $user
                         ? $user->openReturnsCount()
                         : 0,
+                        
+                    'unreadExchangesCount' => $user
+                        ? $user->unreadExchangesCount()
+                        : 0,
                 ]);
             }
         );
