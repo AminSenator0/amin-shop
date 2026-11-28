@@ -175,9 +175,16 @@ class Order extends Model
         return ! in_array($this->status, [OrderStatus::Shipped, OrderStatus::Delivered], true);
     }
 
+    /**
+     * آیا کاربر می‌تواند برای این سفارش درخواست مرجوعی ثبت کند؟
+     *
+     * مرجوعی فقط برای سفارش‌های پرداخت‌شده‌ای معتبر است که هنوز ارسال نشده‌اند
+     * («پرداخت‌شده» یا «در حال آماده‌سازی»). پس از ارسال، مسیر پشتیبانی
+     * از طریق «درخواست تعویض» انجام می‌شود.
+     */
     public function canBeReturnedByUser(): bool
     {
-        if ($this->status !== OrderStatus::Delivered) {
+        if (! in_array($this->status, [OrderStatus::Paid, OrderStatus::Processing], true)) {
             return false;
         }
 
@@ -185,7 +192,7 @@ class Order extends Model
             ->whereIn('status', [ReturnStatus::Pending, ReturnStatus::Approved])
             ->exists();
     }
-
+    
     public function hasOpenReturn(): bool
     {
         return $this->returns()
