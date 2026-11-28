@@ -161,14 +161,17 @@
 
                 <div class="ex-actions-row">
                     <button type="submit" class="ex-btn ex-btn--primary">ارسال پیام</button>
-                    <form id="ex-submit-final" method="POST" action="{{ route('user.exchanges.submit', $exchange) }}">
-                        @csrf
-                        <button type="button"
-                                @click="confirmFormId = 'ex-submit-final'; confirmTitle = 'ثبت نهایی درخواست'; confirmMessage = 'پس از ثبت نهایی، امکان ارسال پیام جدید نخواهید داشت و درخواست برای بررسی فروشگاه ارسال می‌شود. ادامه می‌دهید؟'"
-                                class="ex-btn ex-btn--accent">ثبت نهایی و ارسال برای بررسی</button>
-                    </form>
                 </div>
             </form>
+
+            <div class="ex-actions-row ex-submit-row">
+                <form id="ex-submit-final" method="POST" action="{{ route('user.exchanges.submit', $exchange) }}" class="w-full">
+                    @csrf
+                    <button type="button"
+                            @click="confirmFormId = 'ex-submit-final'; confirmTitle = 'ثبت نهایی درخواست'; confirmMessage = 'پس از ثبت نهایی، امکان ارسال پیام جدید نخواهید داشت و درخواست برای بررسی فروشگاه ارسال می‌شود. ادامه می‌دهید؟'"
+                            class="ex-btn ex-btn--accent w-full sm:w-auto">ثبت نهایی و ارسال برای بررسی</button>
+                </form>
+            </div>
 
         @elseif($status === \App\Enums\ExchangeStatus::Review)
             <div class="ex-state ex-state--info">
