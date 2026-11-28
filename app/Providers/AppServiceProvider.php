@@ -125,6 +125,7 @@ class AppServiceProvider extends ServiceProvider
                         'status',
                         ReturnStatus::Pending
                     )->count(),
+                                        'pendingExchangesCount' => \App\Models\ExchangeRequest::needsAdminAction()->count(),
                     'pendingReviewsCount' => Review::where(
                         'is_approved',
                         false
