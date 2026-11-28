@@ -73,10 +73,11 @@ return [
             'key' => 'reason',
             'text' => 'دلیل تعویض کالا چیست؟',
             'options' => [
-                ['value' => 'wrong_size', 'label' => 'سایز/اندازه مناسب نیست'],
-                ['value' => 'damaged', 'label' => 'کالا آسیب دیده است'],
-                ['value' => 'wrong_item', 'label' => 'کالای اشتباه ارسال شده'],
-                ['value' => 'other', 'label' => 'سایر موارد'],
+                ['value' => 'wrong_size', 'label' => 'لب طرحش ایراد داره'],
+                ['value' => 'damaged', 'label' => 'جلدش ایراد داره'],
+                ['value' => 'wrong_item', 'label' => 'صحافیش مشکل داره'],
+                ['value' => 'other', 'label' => 'کتاب پاره شده'],
+                ['value' => 'boook', 'label' => 'گوشه های کتاب فرو رفتگی داره'],
             ],
         ],
         [
