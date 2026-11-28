@@ -48,6 +48,8 @@ use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\MessageController as UserMessageController;
 use App\Http\Controllers\User\OrderController as UserOrderController;
 use App\Http\Controllers\User\ReturnController as UserReturnController;
+use App\Http\Controllers\User\ExchangeController as UserExchangeController;
+use App\Http\Controllers\Admin\ExchangeController as AdminExchangeController;
 use App\Http\Controllers\User\ReviewController as UserReviewController;
 use App\Http\Controllers\User\WishlistController as UserWishlistController;
 use App\Http\Controllers\Admin\AnalyticsController;
@@ -154,6 +156,16 @@ Route::post('/checkout/payment/{order}', [CheckoutController::class, 'processPay
         Route::get('/wishlist', [UserWishlistController::class, 'index'])->name('wishlist.index');
         Route::get('/reviews', [UserReviewController::class, 'index'])->name('reviews.index');
         Route::get('/returns', [UserReturnController::class, 'index'])->name('returns.index');
+                // ===== درخواست‌های تعویض =====
+        Route::get('/exchanges', [UserExchangeController::class, 'index'])->name('exchanges.index');
+        Route::get('/exchanges/{exchange}', [UserExchangeController::class, 'show'])->name('exchanges.show');
+        Route::post('/orders/{order}/exchanges', [UserExchangeController::class, 'store'])->name('orders.exchanges.store');
+        Route::post('/exchanges/{exchange}/accept-rules', [UserExchangeController::class, 'acceptRules'])->name('exchanges.accept-rules');
+        Route::post('/exchanges/{exchange}/reject-rules', [UserExchangeController::class, 'rejectRules'])->name('exchanges.reject-rules');
+        Route::post('/exchanges/{exchange}/answer', [UserExchangeController::class, 'answer'])->name('exchanges.answer');
+        Route::post('/exchanges/{exchange}/messages', [UserExchangeController::class, 'storeMessage'])->middleware('throttle:20,1')->name('exchanges.messages.store');
+        Route::post('/exchanges/{exchange}/submit', [UserExchangeController::class, 'submit'])->name('exchanges.submit');
+        Route::post('/exchanges/{exchange}/tracking', [UserExchangeController::class, 'submitTracking'])->name('exchanges.tracking');
         Route::resource('addresses', AddressController::class)->except(['show']);
         Route::get('/coupons', [UserCouponController::class, 'index'])->name('coupons.index');
         Route::post('/coupons', [UserCouponController::class, 'store'])->middleware('throttle:10,1')->name('coupons.store');
@@ -268,6 +280,14 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
     Route::get('returns', [AdminReturnController::class, 'index'])->name('returns.index');
     Route::post('orders/{order}/returns', [AdminReturnController::class, 'store'])->name('returns.store');
     Route::patch('returns/{orderReturn}/status', [AdminReturnController::class, 'updateStatus'])->name('returns.status');
+        // ===== مدیریت درخواست‌های تعویض =====
+    Route::get('exchanges', [AdminExchangeController::class, 'index'])->name('exchanges.index');
+    Route::get('exchanges/{exchange}', [AdminExchangeController::class, 'show'])->name('exchanges.show');
+    Route::post('exchanges/{exchange}/messages', [AdminExchangeController::class, 'storeMessage'])->name('exchanges.messages.store');
+    Route::post('exchanges/{exchange}/approve', [AdminExchangeController::class, 'approve'])->name('exchanges.approve');
+    Route::post('exchanges/{exchange}/reject', [AdminExchangeController::class, 'reject'])->name('exchanges.reject');
+    Route::post('exchanges/{exchange}/final-approve', [AdminExchangeController::class, 'finalApprove'])->name('exchanges.final-approve');
+    Route::post('exchanges/{exchange}/close', [AdminExchangeController::class, 'close'])->name('exchanges.close');
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
     Route::patch('messages/mark-all-read', [ContactMessageController::class, 'markAllRead'])->name('messages.mark-all-read');
     Route::get('messages/{message}', [ContactMessageController::class, 'show'])->name('messages.show');
