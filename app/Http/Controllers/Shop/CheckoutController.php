@@ -498,15 +498,30 @@ class CheckoutController extends Controller
             return [];
         }
 
+        // استخراج جفت‌های [fieldId => value] — سازگار با هر دو فرمت ذخیره‌شده
+        // (قدیمی: مقدار ساده / جدید: آرایه با کلید value)
+        $pairs = [];
+
+        foreach ($customFields as $fieldId => $data) {
+            $value = is_array($data) ? ($data['value'] ?? null) : $data;
+            $value = is_string($value) ? trim($value) : $value;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $pairs[(int) $fieldId] = $value;
+        }
+
+        if ($pairs === []) {
+            return [];
+        }
+
         $locks = ProductCustomFieldOption::query()
-            ->where(function ($q) use ($customFields) {
-                foreach ($customFields as $fieldId => $data) {
-                    $value = $data['value'] ?? null;
-                    if ($value === null || $value === '') {
-                        continue;
-                    }
+            ->where(function ($q) use ($pairs) {
+                foreach ($pairs as $fieldId => $value) {
                     $q->orWhere(function ($qq) use ($fieldId, $value) {
-                        $qq->where('product_custom_field_id', (int) $fieldId)
+                        $qq->where('product_custom_field_id', $fieldId)
                            ->where('value', $value);
                     });
                 }
@@ -516,12 +531,10 @@ class CheckoutController extends Controller
             ->keyBy(fn ($o) => $o->product_custom_field_id.'|'.$o->value);
 
         $result = [];
-        foreach ($customFields as $fieldId => $data) {
-            $value = $data['value'] ?? null;
-            if ($value === null || $value === '') {
-                continue;
-            }
-            $option = $locks->get((int) $fieldId.'|'.$value);
+
+        foreach ($pairs as $fieldId => $value) {
+            $option = $locks->get($fieldId.'|'.$value);
+
             if ($option) {
                 $result[] = $option;
             }
