@@ -625,21 +625,17 @@ class OrderService
      */
     private function reserveItemOptionStock(OrderItem $item): bool
     {
-        $customFields = $item->custom_fields ?? [];
+        $pairs = $this->itemOptionValuePairs($item);
 
-        if ($customFields === []) {
+        if ($pairs === []) {
             return false;
         }
 
         $options = ProductCustomFieldOption::query()
-            ->where(function ($q) use ($customFields) {
-                foreach ($customFields as $fieldId => $data) {
-                    $value = $data['value'] ?? null;
-                    if ($value === null || $value === '') {
-                        continue;
-                    }
+            ->where(function ($q) use ($pairs) {
+                foreach ($pairs as $fieldId => $value) {
                     $q->orWhere(function ($qq) use ($fieldId, $value) {
-                        $qq->where('product_custom_field_id', (int) $fieldId)
+                        $qq->where('product_custom_field_id', $fieldId)
                            ->where('value', $value);
                     });
                 }
@@ -666,32 +662,55 @@ class OrderService
 
         return $handled;
     }
-
     /**
      * ردیف‌های جزئیات گزینه‌های یک آیتم سفارش (بدون لاک — فقط برای restore)
      */
     private function optionDetailsForItem(OrderItem $item): Collection
     {
-        $customFields = $item->custom_fields ?? [];
+        $pairs = $this->itemOptionValuePairs($item);
 
-        if ($customFields === []) {
+        if ($pairs === []) {
             return collect();
         }
 
         return ProductCustomFieldOption::query()
-            ->where(function ($q) use ($customFields) {
-                foreach ($customFields as $fieldId => $data) {
-                    $value = $data['value'] ?? null;
-                    if ($value === null || $value === '') {
-                        continue;
-                    }
+            ->where(function ($q) use ($pairs) {
+                foreach ($pairs as $fieldId => $value) {
                     $q->orWhere(function ($qq) use ($fieldId, $value) {
-                        $qq->where('product_custom_field_id', (int) $fieldId)
+                        $qq->where('product_custom_field_id', $fieldId)
                            ->where('value', $value);
                     });
                 }
             })
             ->get();
+    }
+
+        /**
+     * جفت‌های [fieldId => value] فیلدهای سفارشی یک آیتم سفارش —
+     * سازگار با هر دو فرمت ذخیره‌شده (قدیمی: مقدار ساده / جدید: آرایه با کلید value)
+     */
+    private function itemOptionValuePairs(OrderItem $item): array
+    {
+        $customFields = $item->custom_fields ?? [];
+
+        if (! is_array($customFields) || $customFields === []) {
+            return [];
+        }
+
+        $pairs = [];
+
+        foreach ($customFields as $fieldId => $data) {
+            $value = is_array($data) ? ($data['value'] ?? null) : $data;
+            $value = is_string($value) ? trim($value) : $value;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $pairs[(int) $fieldId] = $value;
+        }
+
+        return $pairs;
     }
     // ─── پایان کمک‌کننده‌ها ─────────────────────────────────────
 
