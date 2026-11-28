@@ -301,6 +301,8 @@
 .ex-confirm-card h3 { font-weight: 900; font-size: .95rem; }
 .ex-confirm-card p { margin-top: .5rem; font-size: .82rem; color: var(--shop-muted, #6b7280); line-height: 1.9; }
 .ex-confirm-actions { margin-top: 1.1rem; display: flex; justify-content: flex-end; gap: .6rem; }
+.ex-submit-row { margin-top: .1rem; }
+.ex-submit-row form { display: block; }
 @media (max-width: 640px) {
     .ex-bubble { max-width: 92%; }
     .ex-chat { max-height: 24rem; padding: .75rem; }
