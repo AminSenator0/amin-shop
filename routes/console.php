@@ -12,6 +12,7 @@ Schedule::command('orders:cancel-expired')->everyFiveMinutes();
 Schedule::command('security:check-alerts')->everyFiveMinutes();
 Schedule::command('presale:close-expired')->everyFiveMinutes();
 Schedule::command('presale:cancel-unpaid')->everyFiveMinutes();
+Schedule::command('exchanges:auto-close')->hourly();
 
 // پاکسازی لاگ‌های قدیمی (هر روز ساعت ۳ صبح)
 Schedule::command('audit-log:purge')->dailyAt('03:00');
