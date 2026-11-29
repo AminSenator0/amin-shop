@@ -27,7 +27,7 @@ class UserPresaleOrderController extends Controller
             abort(403);
         }
 
-        $order->load(['items.product', 'presaleCampaign', 'presalePayments']);
+                $order->load(['items.product', 'items.presaleProduct', 'presaleCampaign', 'presalePayments']);
 
         $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
         $baseRemaining = max(0, $totalDue - $order->subtotal);

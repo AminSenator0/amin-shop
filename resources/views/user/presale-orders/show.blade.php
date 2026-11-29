@@ -457,8 +457,36 @@
 
                             </p>
 
-                        @endif
+                                               @endif
 
+                        @php $presaleProduct = $item->presaleProduct; @endphp
+
+                        @if($presaleProduct)
+                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1
+                                    {{ match($presaleProduct->printStatusColor()) {
+                                        'green'  => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+                                        'blue'   => 'bg-blue-50 text-blue-700 ring-blue-200',
+                                        'indigo' => 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+                                        'amber'  => 'bg-amber-50 text-amber-700 ring-amber-200',
+                                        'teal'   => 'bg-teal-50 text-teal-700 ring-teal-200',
+                                        'red', 'rose' => 'bg-rose-50 text-rose-700 ring-rose-200',
+                                        default  => 'bg-gray-100 text-gray-600 ring-gray-200',
+                                    } }}">
+                                    @if($presaleProduct->isReadyForRelease())
+                                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    @endif
+                                    وضعیت چاپ: {{ $presaleProduct->printStatusLabel() }}
+                                </span>
+
+                                @if($presaleProduct->release_date)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-bold text-teal-700 ring-1 ring-teal-200">
+                                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3 10h18"/></svg>
+                                        عرضه تقریبی: {{ $presaleProduct->release_date->toJalali()->format('Y/m/d') }}
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
 
 
