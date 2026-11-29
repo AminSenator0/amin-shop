@@ -218,6 +218,12 @@
             <input type="text" name="short_description" id="short_description" value="{{ old('short_description', $product?->short_description ?? '') }}" class="admin-input w-full" placeholder="خلاصه‌ای کوتاه برای نمایش در لیست محصولات" maxlength="500">
             @error('short_description')<p class="admin-field-error">{{ $message }}</p>@enderror
         </div>
+                <div class="md:col-span-2">
+            <label class="admin-field-label" for="card_text">متن کارت محصول (اختیاری)</label>
+            <input type="text" name="card_text" id="card_text" value="{{ old('card_text', $product?->card_text ?? '') }}" class="admin-input w-full" placeholder="مثلاً: ارسال رایگان یا موجودی محدود" maxlength="100">
+            @error('card_text')<p class="admin-field-error">{{ $message }}</p>@enderror
+            <p class="admin-field-hint">اگر پر شود، زیر قیمت در کارت محصول (هم کارت عادی و هم پیش‌فروش) نمایش داده می‌شود؛ اگر خالی بماند، چیزی اضافه نمی‌شود.</p>
+        </div>
         <div class="md:col-span-2">
             <label class="admin-field-label" for="description">توضیحات کامل</label>
             <textarea name="description" id="description" rows="5" class="admin-input w-full resize-y" placeholder="جزئیات، مشخصات و ویژگی‌های محصول...">{{ old('description', $product?->description ?? '') }}</textarea>

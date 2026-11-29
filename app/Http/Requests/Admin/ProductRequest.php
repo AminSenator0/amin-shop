@@ -36,6 +36,7 @@ class ProductRequest extends FormRequest
                 Rule::unique('products', 'slug')->ignore($product),
             ],
             'short_description' => ['nullable', 'string', 'max:500'],
+            'card_text' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'meta_title' => ['nullable', 'string', 'max:200'],
             'meta_description' => ['nullable', 'string', 'max:500'],
