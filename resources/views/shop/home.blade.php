@@ -181,8 +181,8 @@
                     </div>
                     <div class="home-stat-divider" aria-hidden="true"></div>
                     <div class="home-stat">
-                        <p class="home-stat-value">{{ $store['returnDays'] > 0 ? $store['returnDays'].' روز' : '۲۴/10' }}</p>
-                        <p class="home-stat-label">{{ $store['returnDays'] > 0 ? 'ضمانت بازگشت' : 'پشتیبانی' }}</p>
+                        <!-- <p class="home-stat-value">{{ $store['returnDays'] > 0 ? $store['returnDays'].' روز' : '۲۴/10' }}</p>
+                        <p class="home-stat-label">{{ $store['returnDays'] > 0 ? 'ضمانت بازگشت' : 'پشتیبانی' }}</p> -->
                     </div>
                 </div>
             </div>
