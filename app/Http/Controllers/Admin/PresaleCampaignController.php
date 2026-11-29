@@ -205,7 +205,7 @@ class PresaleCampaignController extends Controller
         return back()->with('success', 'محصول از کمپین حذف شد.');
     }
 
-    /** تعیین قیمت نهایی و جریمه */
+    /** تعیین قیمت نهایی و جریمه + وضعیت چاپ و تاریخ عرضه */
     public function setPricing(Request $request, PresaleCampaign $presaleCampaign, PresaleProduct $presaleProduct)
     {
         if ($presaleProduct->campaign_id !== $presaleCampaign->id) {
@@ -215,6 +215,8 @@ class PresaleCampaignController extends Controller
         $validated = $request->validate([
             'final_price'    => ['required', 'integer', 'min:0'],
             'penalty_amount' => ['required', 'integer', 'min:0'],
+            'print_status'   => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Models\PresaleProduct::PRINT_STATUSES))],
+            'release_date'   => ['nullable', 'date'],
         ]);
 
         if ($presaleCampaign->status !== 'closed') {
@@ -228,7 +230,36 @@ class PresaleCampaignController extends Controller
             auth()->id(),
         );
 
-        return back()->with('success', 'قیمت نهایی و جریمه ثبت شد و سفارش‌ها همگام‌سازی شدند.');
+        // وضعیت چاپ و تاریخ عرضه (اختیاری — خالی یعنی بدون تغییر)
+        $statusUpdate = [];
+
+        if (! empty($validated['print_status'])) {
+            $statusUpdate['print_status'] = $validated['print_status'];
+        }
+
+        if (array_key_exists('release_date', $validated)) {
+            $statusUpdate['release_date'] = $validated['release_date'] ?: null;
+        }
+
+        if ($statusUpdate !== []) {
+            $presaleProduct->update($statusUpdate);
+        }
+
+        return back()->with('success', 'قیمت نهایی، جریمه و وضعیت چاپ ثبت شد و سفارش‌ها همگام‌سازی شدند.');
+    }
+
+    /** اعمال یک تاریخ عرضه به همه محصولات کمپین با یک کلیک */
+    public function applyReleaseDateToAll(Request $request, PresaleCampaign $presaleCampaign)
+    {
+        $validated = $request->validate([
+            'release_date' => ['required', 'date'],
+        ]);
+
+        $count = $presaleCampaign->presaleProducts()->update([
+            'release_date' => $validated['release_date'],
+        ]);
+
+        return back()->with('success', "تاریخ عرضه برای {$count} محصول این کمپین ثبت شد.");
     }
 
     /** تعیین مهلت تسویه برای سفارش‌ها */
