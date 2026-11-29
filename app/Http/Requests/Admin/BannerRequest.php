@@ -41,7 +41,7 @@ class BannerRequest extends FormRequest
     {
         $this->merge([
             'sort_order' => (int) $this->input('sort_order', 0),
-            'is_active' => $this->boolean('is_active', true),
+                        'is_active' => $this->boolean('is_active'),
         ]);
     }
 }

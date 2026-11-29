@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Cache;
 
 class BannerController extends Controller
 {
@@ -46,10 +47,9 @@ class BannerController extends Controller
     {
         $data = $this->validated($request);
         $data['image'] = $this->resolveImage($request);
-
         Banner::create($data);
         $this->uploadCache->clear();
-
+        Cache::forget('home_banners');
         return redirect()->route('admin.banners.index')->with('success', 'بنر ایجاد شد.');
     }
 
@@ -74,17 +74,18 @@ class BannerController extends Controller
             $data['image'] = $image;
         }
 
-        $banner->update($data);
+         $banner->update($data);
         $this->uploadCache->clear();
+        Cache::forget('home_banners');
 
         return redirect()->route('admin.banners.index')->with('success', 'بنر ویرایش شد.');
     }
 
     public function destroy(Banner $banner): RedirectResponse
     {
-        $this->uploader->delete($banner->image);
+               $this->uploader->delete($banner->image);
         $banner->delete();
-
+        Cache::forget('home_banners');
         return redirect()->route('admin.banners.index')->with('success', 'بنر حذف شد.');
     }
 
