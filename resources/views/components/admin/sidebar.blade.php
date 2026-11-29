@@ -39,9 +39,13 @@
             icon='<svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>'>
             سفارشات
         </x-admin.nav-item>
-                <x-admin.nav-item href="{{ route('admin.presale.campaigns.index') }}" :active="request()->routeIs('admin.presale.*')"
+                               <x-admin.nav-item href="{{ route('admin.presale.campaigns.index') }}" :active="request()->routeIs('admin.presale.campaigns.*', 'admin.presale.orders.*')"
             icon='<svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>'>
             کمپین‌های پیش‌فروش
+        </x-admin.nav-item>
+                <x-admin.nav-item href="{{ route('admin.presale.extra-shippings.index') }}" :active="request()->routeIs('admin.presale.extra-shippings.*')"
+            icon='<svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>'>
+            پست‌های اضافی پیش‌فروش
         </x-admin.nav-item>
         <x-admin.nav-item href="{{ route('admin.returns.index') }}" :active="request()->routeIs('admin.returns.*')" :badge="($pendingReturnsCount ?? 0) > 0 ? $pendingReturnsCount : null"
             icon='<svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>'>
