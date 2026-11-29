@@ -60,6 +60,7 @@ class ProductController extends Controller
         $data = $request->validated();
         $data = $this->fillPriceStockFromOptions($data, $request);
         unset($data['images'], $data['image_sort'], $data['primary_image'], $data['remove_images']);
+                $data['description'] = sanitize_rich_text($data['description'] ?? null) ?: null;
 
         $data['slug'] = $this->resolveSlug($request, $data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
@@ -103,6 +104,7 @@ class ProductController extends Controller
         $data = $request->validated();
         $data = $this->fillPriceStockFromOptions($data, $request);
         unset($data['images'], $data['image_sort'], $data['primary_image'], $data['remove_images']);
+                $data['description'] = sanitize_rich_text($data['description'] ?? null) ?: null;
 
         $data['slug'] = $request->filled('slug')
             ? $request->slug
