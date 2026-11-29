@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $fillable = [
+       protected $fillable = [
         'category_id',
         'brand_id',
         'name',
@@ -18,6 +18,7 @@ class Product extends Model
         'meta_title',
         'meta_description',
         'short_description',
+        'card_text',
         'price',
         'compare_price',
         'sku',
