@@ -2,6 +2,19 @@
     $shipping = $shipping ?? null;
     $isEdit = isset($shipping);
     $hasPresets = ! $isEdit && ! empty($presets);
+
+    // مقادیر اولیه ۶ بازه پلکانی (old در اولویت، بعد مقدار ذخیره‌شده)
+    $tierInitials = [];
+    foreach (\App\Models\ShippingMethod::TIER_DEFINITIONS as $tierKey => $tierDef) {
+        $oldTier = old("tier_prices.{$tierKey}");
+        if ($oldTier !== null) {
+            $tierInitials[$tierKey] = $oldTier;
+        } elseif ($isEdit && is_array($shipping->tier_prices) && isset($shipping->tier_prices[$tierKey])) {
+            $tierInitials[$tierKey] = format_number((int) $shipping->tier_prices[$tierKey], false);
+        } else {
+            $tierInitials[$tierKey] = '';
+        }
+    }
 @endphp
 
 <div
@@ -15,6 +28,8 @@
         freeAboveRaw: @js(old('free_above', $shipping?->free_above ? format_number($shipping->free_above, false) : '')),
         estimatedDays: @js(old('estimated_days', $shipping?->estimated_days ? to_persian_digits((string) $shipping->estimated_days) : '')),
         isActive: @js((bool) old('is_active', $shipping?->is_active ?? true)),
+        pricingType: @js(old('pricing_type', $shipping?->pricing_type ?? 'fixed')),
+        tierRaws: @js($tierInitials),
         fieldErrors: {},
         showValidationAlert: false,
         toEnglish(val) {
@@ -45,6 +60,14 @@
         },
         get costAmount() { return this.parseAmount(this.costRaw); },
         get freeAboveAmount() { return this.parseAmount(this.freeAboveRaw); },
+                get tierRangeLabel() {
+            const vals = Object.values(this.tierRaws).map((v) => this.parseAmount(v)).filter((n) => n > 0);
+            if (vals.length === 0) return '—';
+            const min = Math.min(...vals);
+            const max = Math.max(...vals);
+            if (min === max) return this.formatAmount(min);
+            return min.toLocaleString('fa-IR') + ' تا ' + max.toLocaleString('fa-IR') + ' تومان';
+        },
         get daysLabel() {
             const days = this.parseAmount(this.estimatedDays);
             if (!days) return null;
@@ -64,6 +87,7 @@
         },
         applyPreset(preset) {
             this.selectedPreset = preset.id;
+                        this.pricingType = 'fixed';
             this.name = preset.name;
             this.description = preset.description;
             this.costRaw = this.formatPriceForInput(preset.cost);
@@ -99,9 +123,23 @@
                 valid = false;
             }
 
-            if (!this.hasDigits(this.costRaw)) {
+            if (this.pricingType === 'fixed' && !this.hasDigits(this.costRaw)) {
                 this.fieldErrors.cost = 'هزینه پایه الزامی است.';
                 valid = false;
+            }
+
+            if (this.pricingType === 'tiers') {
+                let tiersComplete = true;
+                for (const key of Object.keys(this.tierRaws)) {
+                    if (!this.hasDigits(this.tierRaws[key])) {
+                        tiersComplete = false;
+                        break;
+                    }
+                }
+                if (!tiersComplete) {
+                    this.fieldErrors.tier_prices = 'قیمت هر ۶ بازه تعداد اقلام الزامی است.';
+                    valid = false;
+                }
             }
 
             if (!valid) {
@@ -241,13 +279,13 @@
                         ></p>
                     </div>
                 </div>
-                <span class="shrink-0 text-sm font-medium text-zinc-700" x-text="formatAmount(costAmount)"></span>
+                               <span class="shrink-0 text-sm font-medium text-zinc-700" x-text="pricingType === 'tiers' ? tierRangeLabel : formatAmount(costAmount)"></span>
             </div>
         </div>
 
-        <p class="mt-3 text-xs leading-relaxed text-zinc-500">
-            هزینه نهایی با توجه به جمع سفارش و آستانه ارسال رایگان محاسبه می‌شود.
-        </p>
+        <p class="mt-3 text-xs leading-relaxed text-zinc-500" x-text="pricingType === 'tiers'
+            ? 'هزینه نهایی بر اساس تعداد اقلام سفارش از جدول بازه‌ها محاسبه می‌شود.'
+            : 'هزینه نهایی با توجه به جمع سفارش و آستانه ارسال رایگان محاسبه می‌شود.'"></p>
     </div>
 
     @if($isEdit && $shipping->orders()->exists())
@@ -297,8 +335,53 @@
         </div>
     </x-admin.form-section>
 
-    <x-admin.form-section title="هزینه و زمان تحویل">
-        <div>
+     <x-admin.form-section title="هزینه و زمان تحویل">
+        <div class="md:col-span-2">
+            <span class="admin-field-label">نوع قیمت‌گذاری <span class="text-rose-500">*</span></span>
+            <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                <label
+                    class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all"
+                    :class="pricingType === 'fixed'
+                        ? 'border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                        : 'border-zinc-200 bg-zinc-50/40 hover:border-indigo-200 hover:bg-indigo-50/30'"
+                >
+                    <input
+                        type="radio"
+                        name="pricing_type"
+                        value="fixed"
+                        class="admin-checkbox mt-1"
+                        x-model="pricingType"
+                        @change="markCustom()"
+                    >
+                    <span>
+                        <span class="block text-sm font-medium text-zinc-800">هزینه ثابت</span>
+                        <span class="mt-1 block text-xs text-zinc-500">روند فعلی — یک هزینه پایه برای همه سفارش‌ها</span>
+                    </span>
+                </label>
+                <label
+                    class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all"
+                    :class="pricingType === 'tiers'
+                        ? 'border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                        : 'border-zinc-200 bg-zinc-50/40 hover:border-indigo-200 hover:bg-indigo-50/30'"
+                >
+                    <input
+                        type="radio"
+                        name="pricing_type"
+                        value="tiers"
+                        class="admin-checkbox mt-1"
+                        x-model="pricingType"
+                        @change="markCustom()"
+                    >
+                    <span>
+                        <span class="block text-sm font-medium text-zinc-800">پلکانی بر اساس تعداد اقلام</span>
+                        <span class="mt-1 block text-xs text-zinc-500">قیمت بر اساس تعداد کالاهای سفارش از بازه‌های آماده تعیین می‌شود</span>
+                    </span>
+                </label>
+            </div>
+            @error('pricing_type')<p class="admin-field-error">{{ $message }}</p>@enderror
+        </div>
+
+        <div x-show="pricingType === 'fixed'" x-cloak>
             <label for="shipping_cost" class="admin-field-label">هزینه پایه <span class="text-rose-500">*</span></label>
             <input
                 type="text"
@@ -319,6 +402,33 @@
             @error('cost')<p class="admin-field-error">{{ $message }}</p>@else
             <p x-show="fieldErrors.cost" x-text="fieldErrors.cost" class="admin-field-error" x-cloak></p>
             @enderror
+        </div>
+
+        <div class="md:col-span-2" x-show="pricingType === 'tiers'" x-cloak>
+            <span class="admin-field-label">قیمت هر بازه تعداد اقلام <span class="text-rose-500">*</span></span>
+            <p class="admin-field-hint mb-3">بازه‌ها از قبل آماده‌اند — فقط مبلغ هر بازه را به تومان وارد کنید</p>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach(\App\Models\ShippingMethod::TIER_DEFINITIONS as $tierKey => $tierDef)
+                    <div>
+                        <label for="tier_price_{{ $loop->index }}" class="admin-field-label">{{ $tierDef['label'] }}</label>
+                        <input
+                            type="text"
+                            name="tier_prices[{{ $tierKey }}]"
+                            id="tier_price_{{ $loop->index }}"
+                            value="{{ $tierInitials[$tierKey] }}"
+                            data-price-input
+                            class="admin-input w-full"
+                            placeholder="۰"
+                            dir="ltr"
+                            inputmode="numeric"
+                            x-model="tierRaws['{{ $tierKey }}']"
+                            @input="markCustom(); clearFieldError('tier_prices')"
+                        >
+                        @error("tier_prices.{$tierKey}")<p class="admin-field-error">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+            </div>
+            <p x-show="fieldErrors.tier_prices" x-text="fieldErrors.tier_prices" class="admin-field-error mt-2" x-cloak></p>
         </div>
 
         <div>
