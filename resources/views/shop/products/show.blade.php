@@ -371,8 +371,14 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
                     <p class="product-sticky-bar-name">{{ Str::limit($product->name, 40) }}</p>
                     <p class="product-sticky-bar-price" data-sticky-price>{{ format_price($product->price) }}</p>
                 </div>
-                @if($cartQty > 0)
+                 @if($cartQty > 0)
                     <a href="{{ route('cart.index') }}" class="btn-primary product-sticky-bar-btn">مشاهده سبد خرید</a>
+                @elseif($product->hasCustomFields())
+                    <button
+                        type="button"
+                        class="btn-primary product-sticky-bar-btn"
+                        @click="document.getElementById('product-purchase-options')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                    >انتخاب گزینه‌ها</button>
                 @else
                     <form
                         method="POST"
@@ -485,7 +491,7 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
         document.querySelectorAll('[data-sticky-price]').forEach(el => { el.textContent = priceFmt(price); });
     }
 
-    // اعتبارسنجی فیلدهای اجباری سفارشی هنگام ثبت (فرم اصلی + نوار چسبان موبایل)
+    // اعتبارسنجی فیلدهای اجباری سفارشی هنگام ثبت فرم خرید
     document.querySelectorAll('.js-cart-form').forEach(function(form) {
         form.addEventListener('submit', function(e) {
             let firstInvalid = null;
@@ -497,9 +503,13 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
                 if (!selected) {
                     e.preventDefault();
                     firstInvalid = firstInvalid || group;
-                    if (errEl) errEl.textContent = 'این گزینه را انتخاب کنید.';
+                    if (errEl) {
+                        errEl.textContent = 'این گزینه را انتخاب کنید.';
+                        errEl.style.display = 'block';
+                    }
                 } else if (errEl) {
                     errEl.textContent = '';
+                    errEl.style.display = 'none';
                 }
             });
             if (firstInvalid) {
