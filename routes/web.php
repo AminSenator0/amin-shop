@@ -152,6 +152,8 @@ Route::post('/checkout/payment/{order}', [CheckoutController::class, 'processPay
         Route::get('/presale-orders', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'index'])->name('presale-orders.index');
         Route::get('/presale-orders/{order}', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'show'])->name('presale-orders.show');
         Route::post('/presale-orders/{order}/pay', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'pay'])->name('presale-orders.pay');
+        Route::get('/presale-orders/{order}/extra-shipping', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'extraShipping'])->name('presale-orders.extra-shipping');
+        Route::post('/presale-orders/{order}/extra-shipping', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'storeExtraShipping'])->name('presale-orders.extra-shipping.store');
        Route::post('/presale-orders/{order}/pay-deposit', [\App\Http\Controllers\User\UserPresaleOrderController::class, 'payDeposit'])->name('presale-orders.pay-deposit');
         Route::get('/wishlist', [UserWishlistController::class, 'index'])->name('wishlist.index');
         Route::get('/reviews', [UserReviewController::class, 'index'])->name('reviews.index');
@@ -251,6 +253,8 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
         Route::delete('campaigns/{presaleCampaign}/products/{presaleProduct}', [AdminPresaleCampaignController::class, 'removeProduct'])->name('campaigns.products.destroy');
         Route::post('campaigns/{presaleCampaign}/products/{presaleProduct}/pricing', [AdminPresaleCampaignController::class, 'setPricing'])->name('campaigns.products.pricing');
         Route::post('campaigns/{presaleCampaign}/release-date-all', [AdminPresaleCampaignController::class, 'applyReleaseDateToAll'])->name('campaigns.release-date-all');
+        Route::get('extra-shippings', [\App\Http\Controllers\Admin\PresaleExtraShippingController::class, 'index'])->name('extra-shippings.index');
+        Route::post('extra-shippings/{presaleExtraShipping}/shipped', [\App\Http\Controllers\Admin\PresaleExtraShippingController::class, 'markShipped'])->name('extra-shippings.shipped');
         Route::post('campaigns/{presaleCampaign}/deadline', [AdminPresaleCampaignController::class, 'setDeadline'])->name('campaigns.deadline');
 
         Route::post('orders/{order}/cancel', [AdminPresaleCampaignController::class, 'cancelPresaleOrder'])->name('orders.cancel');
