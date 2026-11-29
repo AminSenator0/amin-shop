@@ -9,6 +9,7 @@ use App\Services\FileUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Cache;
 
 class SliderController extends Controller
 {
@@ -41,6 +42,7 @@ class SliderController extends Controller
         }
 
         Slider::create($data);
+                Cache::forget('home_sliders');
 
         return redirect()->route('admin.sliders.index')->with('success', 'اسلاید ایجاد شد.');
     }
@@ -59,6 +61,7 @@ class SliderController extends Controller
         }
 
         $slider->update($data);
+                Cache::forget('home_sliders');
 
         return redirect()->route('admin.sliders.index')->with('success', 'اسلاید ویرایش شد.');
     }
@@ -67,6 +70,7 @@ class SliderController extends Controller
     {
         $this->uploader->delete($slider->image);
         $slider->delete();
+        Cache::forget('home_sliders');
 
         return redirect()->route('admin.sliders.index')->with('success', 'اسلاید حذف شد.');
     }
@@ -75,6 +79,9 @@ class SliderController extends Controller
     {
         $validated = $request->validated();
 
-        return collect($validated)->except('image')->all();
+        $data = collect($validated)->except('image')->all();
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
     }
 }

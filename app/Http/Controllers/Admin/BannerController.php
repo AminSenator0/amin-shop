@@ -102,7 +102,10 @@ class BannerController extends Controller
     {
         $validated = $request->validated();
 
-        return collect($validated)->except(['image', 'cached_image'])->all();
+        $data = collect($validated)->except(['image', 'cached_image'])->all();
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
     }
 
     private function resolveImage(BannerRequest $request, ?Banner $banner = null): ?string
