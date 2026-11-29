@@ -50,6 +50,13 @@ class PaymentController extends Controller
             return $this->handlePresaleCallback($presalePayment);
         }
         // ─── پایان بررسی پیش‌فروش ─────────────────────────────
+                // ─── بررسی پست اضافی پیش‌فروش ─────────────────────────
+        $extraShipping = \App\Models\PresaleExtraShipping::where('authority', $authority)->first();
+
+        if ($extraShipping) {
+            return $this->handleExtraShippingCallback($extraShipping);
+        }
+        // ─── پایان بررسی پست اضافی ────────────────────────────
 
         // ─── خرید عادی (کد فعلی بدون تغییر) ───────────────────
         $alreadyPaid = false;
@@ -191,6 +198,30 @@ class PaymentController extends Controller
             ->with('success', $message);
     }
 
+        /**
+     * مدیریت Callback پست اضافی پیش‌فروش (idempotent).
+     */
+    private function handleExtraShippingCallback(\App\Models\PresaleExtraShipping $extraShipping)
+    {
+        $service = app(\App\Services\PresaleExtraShippingService::class);
+
+        try {
+            $justPaid = $service->markPaidFromZarinpal($extraShipping);
+        } catch (\RuntimeException $e) {
+            return $this->paymentErrorRedirect($e->getMessage());
+        }
+
+        if (! $justPaid) {
+            return redirect()
+                ->route('user.presale-orders.show', $extraShipping->order_id)
+                ->with('info', 'این پرداخت قبلاً تایید شده است.');
+        }
+
+        return redirect()
+            ->route('user.presale-orders.show', $extraShipping->order_id)
+            ->with('success', 'پست اضافی با موفقیت پرداخت شد و در صف ارسال قرار گرفت.');
+    }
+
     /**
      * پرداخت ناموفق یا لغو شده را ثبت می‌کند.
      */
@@ -200,6 +231,13 @@ class PaymentController extends Controller
 
         if ($order && $order->payment_status !== PaymentStatus::Paid) {
             $this->orders->markPaymentFailed($order, $reason);
+        }
+
+        // پست اضافی پیش‌فروش
+        $extraShipping = \App\Models\PresaleExtraShipping::where('authority', $authority)->first();
+
+        if ($extraShipping) {
+            app(\App\Services\PresaleExtraShippingService::class)->markFailed($extraShipping, $reason);
         }
     }
 
