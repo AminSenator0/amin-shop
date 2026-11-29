@@ -12,15 +12,20 @@ use App\Services\PresaleExtraShippingService;
 
 class UserPresaleOrderController extends Controller
 {
-    public function index()
+     public function index()
     {
         $orders = Order::where('user_id', auth()->id())
             ->where('order_type', 'presale')
-            ->with(['items.product', 'presaleCampaign'])
+            ->with(['items.product', 'items.presaleProduct', 'presaleCampaign'])
             ->latest()
             ->paginate(10);
 
-        return view('user.presale-orders.index', compact('orders'));
+        // برای نمایش دکمه «پست اضافی» فقط روی سفارش‌هایی که کتاب آماده دارند
+        $extraShippings = app(PresaleExtraShippingService::class);
+        $readyMap = $orders->getCollection()
+            ->mapWithKeys(fn (Order $o) => [$o->id => $extraShippings->hasReadyItems($o)]);
+
+        return view('user.presale-orders.index', compact('orders', 'readyMap'));
     }
 
     public function show(Order $order)

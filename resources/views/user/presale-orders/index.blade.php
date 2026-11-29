@@ -155,15 +155,29 @@ src="{{ $item->product?->thumbnailUrl() ?? asset('images/placeholder.png') }}"
                             @endif
                         </p>
 
-                        <a
-                            href="{{ route('user.presale-orders.show', $order) }}"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-shop-primary px-5 py-2.5 text-sm font-bold text-white transition hover:opacity-90 sm:w-auto"
-                        >
-                            <span>جزئیات و پرداخت</span>
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                            </svg>
-                        </a>
+                         <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                            @if($readyMap[$order->id] ?? false)
+                                <a
+                                    href="{{ route('user.presale-orders.extra-shipping', $order) }}"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-teal-500 bg-teal-50/60 px-5 py-2 text-sm font-bold text-teal-700 transition hover:bg-teal-100"
+                                >
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/>
+                                    </svg>
+                                    <span>پست اضافی</span>
+                                </a>
+                            @endif
+
+                            <a
+                                href="{{ route('user.presale-orders.show', $order) }}"
+                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-shop-primary px-5 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
+                            >
+                                <span>جزئیات و پرداخت</span>
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </a>
+                        </div>
                     </div>
 
                 </article>
