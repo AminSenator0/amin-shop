@@ -841,6 +841,48 @@
         </section>
     @endif
 
+    {{-- تاریخ عرضه سراسری — با یک کلیک روی همه کتاب‌ها --}}
+    @if($presaleCampaign->status === 'closed' && $presaleCampaign->presaleProducts->isNotEmpty())
+        <section class="section-card animate-in delay-2">
+            <div class="section-heading">
+                <span class="section-icon" style="color:#0d9488;background:#f0fdfa;">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="section-title">تاریخ عرضه سراسری</h2>
+                    <p class="section-description">با یک کلیک تاریخ تقریبی عرضه را روی همه کتاب‌های این کمپین اعمال کنید؛ یا در فرم هر کتاب، تاریخش را جداگانه تنظیم کنید.</p>
+                </div>
+            </div>
+
+            <form action="{{ route('admin.presale.campaigns.release-date-all', $presaleCampaign) }}"
+                  method="POST"
+                  class="flex flex-col sm:flex-row gap-3 sm:items-end">
+                @csrf
+
+                <div class="w-full sm:max-w-xs">
+                    <label for="bulk-release-date" class="field-label">تاریخ تقریبی عرضه</label>
+                    <input type="date"
+                           id="bulk-release-date"
+                           name="release_date"
+                           class="glass-input"
+                           required>
+                    <span class="field-hint">این تاریخ در پنل کاربر، کنار هر کتاب نمایش داده می‌شود.</span>
+                </div>
+
+                <button type="submit"
+                        class="btn-glass btn-primary w-full sm:w-auto"
+                        onclick="return confirm('این تاریخ روی همه محصولات کمپین اعمال شود؟')">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    اعمال به همه محصولات
+                </button>
+            </form>
+        </section>
+    @endif
+
     {{-- لیست محصولات --}}
     <section class="section-card animate-in delay-2">
         <div class="section-heading">
@@ -904,6 +946,16 @@
                                         <span class="price-penalty">
                                             جریمه: {{ number_format($pp->penalty_amount) }} تومان
                                         </span>
+                                                                       @endif
+
+                                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                                        وضعیت چاپ: {{ $pp->printStatusLabel() }}
+                                    </span>
+
+                                    @if($pp->release_date)
+                                        <span class="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-700">
+                                            عرضه تقریبی: {{ $pp->release_date->toJalali()->format('Y/m/d') }}
+                                        </span>
                                     @endif
                                 </div>
                             </div>
@@ -959,7 +1011,24 @@
 
                                     <div class="money-preview" id="penalty-preview-{{ $pp->id }}" aria-live="polite"></div>
                                 </div>
+                                <div>
+                                    <label class="field-label" for="print-status-{{ $pp->id }}">وضعیت چاپ</label>
+                                    <select name="print_status" id="print-status-{{ $pp->id }}" class="glass-input">
+                                        @foreach(\App\Models\PresaleProduct::PRINT_STATUSES as $statusKey => $statusLabel)
+                                            <option value="{{ $statusKey }}" @selected($pp->print_status === $statusKey)>{{ $statusLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
 
+                                <div>
+                                    <label class="field-label" for="release-date-{{ $pp->id }}">تاریخ تقریبی عرضه</label>
+                                    <input type="date"
+                                           id="release-date-{{ $pp->id }}"
+                                           name="release_date"
+                                           class="glass-input"
+                                           value="{{ $pp->release_date?->format('Y-m-d') }}">
+                                    <span class="field-hint">اختیاری — خالی = بدون تغییر</span>
+                                </div>
                                 <button type="submit" class="btn-glass btn-success">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
