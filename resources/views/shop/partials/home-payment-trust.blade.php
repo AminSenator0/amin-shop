@@ -7,7 +7,7 @@
             </span>
             <div>
                 <p class="home-payment-trust-title">پرداخت امن و مطمئن</p>
-                <p class="home-payment-trust-desc">تراکنش‌های شما از طریق درگاه زرین‌پال انجام می‌شود</p>
+                <p class="home-payment-trust-desc">تراکنش‌های شما از طریق درگاه های معتبر انجام می‌شود</p>
             </div>
         </div>
 
