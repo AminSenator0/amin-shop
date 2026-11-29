@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\PresalePaymentService;
 use Illuminate\Http\Request;
+use App\Models\PresaleExtraShipping;
+use App\Services\PresaleExtraShippingService;
 
 class UserPresaleOrderController extends Controller
 {
@@ -147,5 +149,81 @@ return redirect()->route('c2c.show', $order);
         }
 
         return back()->with('error', 'روش پرداخت نامعتبر است.');
+    }
+        /**
+     * صفحه پست اضافی — انتخاب کتاب‌های آماده عرضه + روش ارسال.
+     */
+    public function extraShipping(Order $order, PresaleExtraShippingService $extraShippings)
+    {
+        if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
+            abort(403);
+        }
+
+        $readyItems = $extraShippings->readyItems($order);
+
+        if ($readyItems->isEmpty()) {
+            return redirect()->route('user.presale-orders.show', $order)
+                ->with('error', 'در حال حاضر کتاب آماده‌ای برای پست اضافی ندارید.');
+        }
+
+        $shippingMethods = $extraShippings->activeShippingMethods();
+        $wallet = \App\Models\Wallet::where('user_id', auth()->id())->first();
+
+        $previousShippings = PresaleExtraShipping::where('order_id', $order->id)
+            ->whereIn('status', [PresaleExtraShipping::STATUS_PAID, PresaleExtraShipping::STATUS_SHIPPED])
+            ->latest()
+            ->get();
+
+        return view('user.presale-orders.extra-shipping', compact(
+            'order',
+            'readyItems',
+            'shippingMethods',
+            'wallet',
+            'previousShippings',
+        ));
+    }
+
+    /**
+     * ثبت پست اضافی — هزینه سمت سرور و از روی انتخاب واقعی محاسبه می‌شود.
+     */
+    public function storeExtraShipping(Request $request, Order $order, PresaleExtraShippingService $extraShippings)
+    {
+        if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'order_item_ids' => ['required', 'array', 'min:1'],
+            'order_item_ids.*' => ['integer', 'distinct'],
+            'shipping_method_id' => ['required', 'integer', 'exists:shipping_methods,id'],
+            'payment_method' => ['required', 'in:online,wallet'],
+        ], [], [
+            'order_item_ids' => 'کتاب‌های انتخابی',
+            'shipping_method_id' => 'روش ارسال',
+            'payment_method' => 'روش پرداخت',
+        ]);
+
+        try {
+            if ($validated['payment_method'] === 'wallet') {
+                $extraShippings->payWithWallet(
+                    $order,
+                    $validated['order_item_ids'],
+                    (int) $validated['shipping_method_id'],
+                );
+
+                return redirect()->route('user.presale-orders.show', $order)
+                    ->with('success', 'پست اضافی با موفقیت از کیف پول پرداخت شد و در صف ارسال قرار گرفت.');
+            }
+
+            $result = $extraShippings->requestZarinpal(
+                $order,
+                $validated['order_item_ids'],
+                (int) $validated['shipping_method_id'],
+            );
+
+            return redirect()->away($result['redirect_url']);
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
     }
 }
