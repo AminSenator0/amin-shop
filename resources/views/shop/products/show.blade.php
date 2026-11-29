@@ -238,7 +238,7 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
                 @if($hasDescription)
                     <div x-show="tab === 'description'" x-cloak role="tabpanel" class="product-tab-panel">
                         <div class="product-description-content">
-                            <x-expandable-text :text="$product->description" :limit="400" variant="shop" />
+                            <x-shop.rich-description :content="$product->description" />
                         </div>
                     </div>
                 @endif
