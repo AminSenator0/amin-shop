@@ -105,7 +105,7 @@
         @elseif($order->canBeReturnedByUser())
             <div class="user-info-card" x-data="{ open: false }">
                 <h3 class="mb-2 text-sm font-black text-shop-text">درخواست مرجوعی</h3>
-                <p class="mb-4 text-sm leading-relaxed text-shop-muted">اگر پشیمان شده اید، درخواست مرجوعی ثبت کنید تا پشتیبانی بررسی کند.</p>
+                <p class="mb-4 text-sm leading-relaxed text-shop-muted">اگر پشیمان شده اید دقت داشته باشید با 30 درصد کسری به همراه دارد ، درخواست مرجوعی ثبت کنید تا پشتیبانی بررسی کند.</p>
                 <button type="button" @click="open = !open" class="user-action-chip w-full justify-center">ثبت درخواست مرجوعی</button>
                 <form x-show="open" x-cloak method="POST" action="{{ route('user.orders.returns.store', $order) }}" class="mt-4 space-y-3">
                     @csrf
