@@ -316,7 +316,14 @@ class CartService
     public function calculateShipping(): int
     {
         $methods = $this->getShippingMethods();
-        return $methods->isNotEmpty() ? $methods->first()->cost : 0;
+
+        if ($methods->isEmpty()) {
+            return 0;
+        }
+
+        $itemCount = max(1, (int) $this->items()->sum('quantity'));
+
+        return $methods->first()->calculateCost((int) $this->total(), $itemCount);
     }
 
     public function calculatePayable(?int $shippingCost = null): int

@@ -6,8 +6,9 @@
 @php
     $payableBase = (int) ($subtotal - $discount);
     $currency = \App\Support\StoreSettings::get('currency', 'تومان');
-    $shippingTotals = $shippingMethods->mapWithKeys(function ($method) use ($payableBase) {
-        $cost = $method->calculateCost($payableBase);
+    $itemCount = max(1, (int) $items->sum('quantity'));
+    $shippingTotals = $shippingMethods->mapWithKeys(function ($method) use ($payableBase, $itemCount) {
+        $cost = $method->calculateCost($payableBase, $itemCount);
 
         return [
             $method->id => [

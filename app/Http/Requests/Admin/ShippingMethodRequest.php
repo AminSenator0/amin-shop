@@ -20,6 +20,7 @@ class ShippingMethodRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'pricing_type' => ['required', 'string', Rule::in([ShippingMethod::PRICING_FIXED, ShippingMethod::PRICING_TIERS])],
             'cost' => ['nullable', 'integer', 'min:0', 'required_if:pricing_type,' . ShippingMethod::PRICING_FIXED],
+            'tier_prices' => ['nullable', 'array'],
             'free_above' => ['nullable', 'integer', 'min:1'],
             'estimated_days' => ['nullable', 'integer', 'min:1'],
         ];

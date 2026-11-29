@@ -25,7 +25,14 @@
             @foreach($methods as $method)
                 <tr class="border-t">
                     <td class="px-4 py-3 font-medium">{{ $method->name }}</td>
-                    <td class="px-4 py-3">{{ format_price($method->cost) }}</td>
+                                        <td class="px-4 py-3">
+                        @if($method->usesTierPricing())
+                            <span class="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">پلکانی</span>
+                            <span class="whitespace-nowrap text-xs text-zinc-500">{{ format_price($method->tierPriceForQuantity(1)) }} تا {{ format_price($method->tierPriceForQuantity(16)) }}</span>
+                        @else
+                            {{ format_price($method->cost) }}
+                        @endif
+                    </td>
                     <td class="px-4 py-3">{{ $method->free_above ? format_price($method->free_above) : '—' }}</td>
                     <td class="px-4 py-3">{{ $method->is_active ? 'فعال' : 'غیرفعال' }}</td>
                     <td class="px-4 py-3">

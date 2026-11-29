@@ -161,7 +161,8 @@ class CheckoutController extends Controller
                 }
 
                 $discount = min($discount, $subtotal);
-                $shippingCost = $shippingMethod->calculateCost($subtotal - $discount);
+                $itemCount = max(1, (int) $cartItems->sum('quantity'));
+                $shippingCost = $shippingMethod->calculateCost($subtotal - $discount, $itemCount);
                 $total = max(0, $subtotal - $discount) + $shippingCost;
 
                 $c2cDiscount = 0;
@@ -332,7 +333,8 @@ class CheckoutController extends Controller
                     ->whereKey($validated['shipping_method_id'] ?? null)
                     ->where('is_active', true)
                     ->first();
-                $shippingCost = $shippingMethod ? $shippingMethod->calculateCost(max(0, $subtotal - $discount)) : 0;
+                $itemCount = max(1, (int) $cartItems->sum('quantity'));
+                $shippingCost = $shippingMethod ? $shippingMethod->calculateCost(max(0, $subtotal - $discount), $itemCount) : 0;
 
                 // ── جمع نهایی ──
                 $total = max(0, $subtotal - $discount) + $shippingCost;
