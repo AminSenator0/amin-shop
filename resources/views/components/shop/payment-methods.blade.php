@@ -21,7 +21,7 @@
         </span>
         <span class="shop-payment-method-content flex-1">
             <span class="shop-payment-method-name block font-medium">پرداخت آنلاین</span>
-            <span class="shop-payment-method-desc text-sm text-gray-500">پرداخت امن از طریق درگاه زرین‌پال</span>
+            <span class="shop-payment-method-desc text-sm text-gray-500">پرداخت امن از طریق درگاه معتبر</span>
         </span>
         @if($selectable)
             <span class="shop-payment-method-check text-green-500 {{ $selected === 'online' ? '' : 'hidden' }}">
