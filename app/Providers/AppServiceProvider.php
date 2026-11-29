@@ -135,6 +135,7 @@ class AppServiceProvider extends ServiceProvider
                     'pendingC2cCount' => \App\Models\C2CPayment::whereIn('status', ['pending', 'receipt_uploaded'])->count(),
                     'pendingWalletDepositsCount' => \App\Models\WalletDeposit::pending()->count(),
                     'pendingWalletWithdrawalsCount' => \App\Models\WalletWithdrawal::pending()->count(),
+                    'pendingPresaleExtraShippingsCount' => \App\Models\PresaleExtraShipping::where('status', \App\Models\PresaleExtraShipping::STATUS_PAID)->count(),
                     'mySessionsCount' => Auth::user()
                         ? \App\Models\AccountSession::where('user_id', Auth::user()->id)->count()
                         : 0,
