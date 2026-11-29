@@ -221,7 +221,41 @@
         <div class="md:col-span-2">
             <label class="admin-field-label" for="description">توضیحات کامل</label>
             <textarea name="description" id="description" rows="5" class="admin-input w-full resize-y" placeholder="جزئیات، مشخصات و ویژگی‌های محصول...">{{ old('description', $product?->description ?? '') }}</textarea>
+
+            {{-- ═══ ادیتور متن غنی (بدون وابستگی خارجی — سازگار با CSP) ═══ --}}
+            <div id="rich-editor" class="rte-wrap" dir="rtl">
+                <div id="rich-editor-toolbar" class="rte-toolbar" role="toolbar" aria-label="ابزار قالب‌بندی متن">
+                    <button type="button" class="rte-btn" data-rte-cmd="bold" title="پررنگ"><span class="rte-glyph" style="font-weight:800">B</span></button>
+                    <button type="button" class="rte-btn" data-rte-cmd="italic" title="مورب"><span class="rte-glyph" style="font-style:italic">I</span></button>
+                    <button type="button" class="rte-btn" data-rte-cmd="underline" title="زیرخط"><span class="rte-glyph" style="text-decoration:underline">U</span></button>
+                    <button type="button" class="rte-btn" data-rte-cmd="strikeThrough" title="خط‌خورده"><span class="rte-glyph" style="text-decoration:line-through">S</span></button>
+                    <span class="rte-sep"></span>
+                    <button type="button" class="rte-btn rte-btn-wide" data-rte-cmd="h2" title="تیتر بزرگ">تیتر ۲</button>
+                    <button type="button" class="rte-btn rte-btn-wide" data-rte-cmd="h3" title="تیتر کوچک">تیتر ۳</button>
+                    <button type="button" class="rte-btn rte-btn-wide" data-rte-cmd="p" title="متن عادی">متن</button>
+                    <span class="rte-sep"></span>
+                    <button type="button" class="rte-btn" data-rte-cmd="insertUnorderedList" title="لیست نقطه‌ای">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <button type="button" class="rte-btn" data-rte-cmd="insertOrderedList" title="لیست شماره‌دار">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10"/><text x="3" y="8" font-size="7" fill="currentColor" stroke="none" font-weight="700">1</text><text x="3" y="14" font-size="7" fill="currentColor" stroke="none" font-weight="700">2</text><text x="3" y="20" font-size="7" fill="currentColor" stroke="none" font-weight="700">3</text></svg>
+                    </button>
+                    <span class="rte-sep"></span>
+                    <button type="button" class="rte-btn" data-rte-cmd="createLink" title="لینک‌دار کردن متن انتخاب‌شده">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+                    </button>
+                    <button type="button" class="rte-btn" data-rte-cmd="unlink" title="حذف لینک">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/><path d="M4 4l16 16"/></svg>
+                    </button>
+                    <button type="button" class="rte-btn" data-rte-cmd="removeFormat" title="حذف قالب‌بندی">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div id="rich-editor-area" class="rte-area" contenteditable="true" data-placeholder="جزئیات، مشخصات و ویژگی‌های محصول..."></div>
+            </div>
+
             @error('description')<p class="admin-field-error">{{ $message }}</p>@enderror
+            <p class="admin-field-hint">می‌توانید متن را پررنگ یا زیرخط‌دار کنید، تیتر و لیست بسازید و روی متن انتخاب‌شده لینک بگذارید.</p>
         </div>
     </x-admin.form-section>
 
@@ -688,6 +722,184 @@
             }
         });
     }
+})();
+</script>
+@endpush
+@push('styles')
+<style>
+    .rte-wrap {
+        border: 1px solid #d4d4d8;
+        border-radius: 0.625rem;
+        background: #fff;
+        overflow: hidden;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rte-wrap:focus-within {
+        border-color: #a1a1aa;
+        box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.15);
+    }
+    .rte-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 0.375rem;
+        border-bottom: 1px solid #f4f4f5;
+        background: #fafafa;
+    }
+    .rte-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2rem;
+        height: 2rem;
+        padding: 0 0.375rem;
+        border-radius: 0.5rem;
+        color: #52525b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    .rte-btn:hover { background: #f4f4f5; color: #18181b; }
+    .rte-btn.is-active { background: #e0e7ff; color: #4338ca; }
+    .rte-btn svg { width: 1rem; height: 1rem; }
+    .rte-btn-wide { padding: 0 0.5rem; font-size: 0.6875rem; font-weight: 800; }
+    .rte-glyph { font-size: 0.8125rem; line-height: 1; }
+    .rte-sep {
+        width: 1px;
+        align-self: stretch;
+        margin: 0.25rem;
+        background: #e4e4e7;
+    }
+    .rte-area {
+        min-height: 10rem;
+        max-height: 24rem;
+        overflow-y: auto;
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+        line-height: 1.9;
+        color: #27272a;
+        outline: none;
+        word-break: break-word;
+    }
+    .rte-area:empty::before {
+        content: attr(data-placeholder);
+        color: #a1a1aa;
+        pointer-events: none;
+    }
+    .rte-area p { margin: 0 0 0.5rem; }
+    .rte-area h2 { font-size: 1.125rem; font-weight: 800; color: #18181b; margin: 0.75rem 0 0.375rem; }
+    .rte-area h3 { font-size: 1rem; font-weight: 800; color: #18181b; margin: 0.75rem 0 0.375rem; }
+    .rte-area ul { list-style: disc; padding-right: 1.5rem; margin: 0.5rem 0; }
+    .rte-area ol { list-style: decimal; padding-right: 1.5rem; margin: 0.5rem 0; }
+    .rte-area a { color: #0f766e; text-decoration: underline; text-underline-offset: 3px; }
+    .rte-area blockquote {
+        margin: 0.5rem 0;
+        padding: 0.5rem 1rem;
+        border-right: 3px solid #0f766e;
+        background: #f4f4f5;
+        border-radius: 0.5rem;
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    const area = document.getElementById('rich-editor-area');
+    const textarea = document.getElementById('description');
+    const toolbar = document.getElementById('rich-editor-toolbar');
+    if (!area || !textarea || !toolbar) return;
+
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+
+    // مقدار اولیه از تکست‌اریا (old() یا مقدار ذخیره‌شده) — بعد تکست‌اریا پنهان می‌شود
+    area.innerHTML = textarea.value || '';
+    textarea.classList.add('hidden');
+
+    const sync = () => { textarea.value = area.innerHTML; };
+    area.addEventListener('input', sync);
+
+    // همگام‌سازی نهایی هنگام ثبت فرم (در هر حالت)
+    const form = textarea.closest('form');
+    if (form) form.addEventListener('submit', sync);
+
+    function refreshStates() {
+        toolbar.querySelectorAll('[data-rte-cmd]').forEach(function (btn) {
+            const cmd = btn.dataset.rteCmd;
+            let active = false;
+            try {
+                if (['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].includes(cmd)) {
+                    active = document.queryCommandState(cmd);
+                }
+            } catch (err) { active = false; }
+            btn.classList.toggle('is-active', active);
+        });
+    }
+
+    function exec(cmd, value = null) {
+        area.focus();
+        document.execCommand(cmd, false, value);
+        sync();
+        refreshStates();
+    }
+
+    function createLink() {
+        area.focus();
+        const selection = window.getSelection();
+
+        let url = prompt('آدرس لینک (مثلاً https://example.com):', 'https://');
+        if (url === null) return;
+        url = url.trim();
+        if (url === '' || url === 'https://') return;
+        if (!/^(https?:\/\/|mailto:|tel:|\/|#|\.\/|\.\.\/)/i.test(url)) {
+            url = 'https://' + url;
+        }
+
+        const selectionInArea = selection && selection.rangeCount && area.contains(selection.anchorNode);
+
+        if (selectionInArea && !selection.isCollapsed) {
+            document.execCommand('createLink', false, url);
+        } else {
+            const text = prompt('متن لینک:', '');
+            if (!text) return;
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.textContent = text;
+            if (selectionInArea) {
+                const range = selection.getRangeAt(0);
+                range.deleteContents();
+                range.insertNode(anchor);
+            } else {
+                area.appendChild(anchor);
+            }
+        }
+
+        sync();
+    }
+
+    toolbar.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-rte-cmd]');
+        if (!btn) return;
+        e.preventDefault();
+
+        const cmd = btn.dataset.rteCmd;
+
+        if (cmd === 'createLink') { createLink(); refreshStates(); return; }
+        if (cmd === 'h2' || cmd === 'h3' || cmd === 'p') { exec('formatBlock', '<' + cmd + '>'); return; }
+
+        exec(cmd);
+    });
+
+    // حفظ فوکوس/سلکشن ادیتور هنگام کلیک روی دکمه‌ها
+    toolbar.addEventListener('mousedown', function (e) {
+        if (e.target.closest('[data-rte-cmd]')) e.preventDefault();
+    });
+
+    document.addEventListener('selectionchange', function () {
+        const sel = window.getSelection();
+        if (sel && sel.anchorNode && area.contains(sel.anchorNode)) refreshStates();
+    });
 })();
 </script>
 @endpush
