@@ -1031,7 +1031,7 @@
 
                                     <span class="block text-sm font-black text-gray-800">
 
-                                        زرین‌پال
+                                        درگاه
 
                                     </span>
 

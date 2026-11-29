@@ -188,7 +188,7 @@
                     <input type="radio" name="payment_method" value="online" x-model="paymentMethod" class="accent-teal-600">
                     <div>
                         <p class="text-sm font-bold text-gray-800">پرداخت آنلاین</p>
-                        <p class="mt-0.5 text-xs text-shop-muted">درگاه امن زرین‌پال</p>
+                        <p class="mt-0.5 text-xs text-shop-muted">درگاه امن معتبر</p>
                     </div>
                 </label>
 
