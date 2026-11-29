@@ -14,6 +14,7 @@ enum WalletReferenceType: string
     case OrderReturnRefund = 'order_return_refund';
     case PresalePayment = 'presale_payment';
     case PresaleRefund  = 'presale_refund';
+        case PresaleExtraShipping = 'presale_extra_shipping';
 
     public function label(): string
     {
@@ -28,6 +29,7 @@ enum WalletReferenceType: string
             self::OrderReturnRefund => 'بازگشت وجه مرجوعی',
             self::PresalePayment    => 'پرداخت قسط پیش‌فروش',
             self::PresaleRefund     => 'برگشت وجه پیش‌فروش',
+            self::PresaleExtraShipping => 'پست اضافی پیش‌فروش',
         };
     }
 }
