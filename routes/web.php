@@ -250,6 +250,7 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
         Route::post('campaigns/{presaleCampaign}/products', [AdminPresaleCampaignController::class, 'addProduct'])->name('campaigns.products.store');
         Route::delete('campaigns/{presaleCampaign}/products/{presaleProduct}', [AdminPresaleCampaignController::class, 'removeProduct'])->name('campaigns.products.destroy');
         Route::post('campaigns/{presaleCampaign}/products/{presaleProduct}/pricing', [AdminPresaleCampaignController::class, 'setPricing'])->name('campaigns.products.pricing');
+        Route::post('campaigns/{presaleCampaign}/release-date-all', [AdminPresaleCampaignController::class, 'applyReleaseDateToAll'])->name('campaigns.release-date-all');
         Route::post('campaigns/{presaleCampaign}/deadline', [AdminPresaleCampaignController::class, 'setDeadline'])->name('campaigns.deadline');
 
         Route::post('orders/{order}/cancel', [AdminPresaleCampaignController::class, 'cancelPresaleOrder'])->name('orders.cancel');
