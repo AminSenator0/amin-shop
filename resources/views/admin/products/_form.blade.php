@@ -222,7 +222,7 @@
             <label class="admin-field-label" for="card_text">متن کارت محصول (اختیاری)</label>
             <input type="text" name="card_text" id="card_text" value="{{ old('card_text', $product?->card_text ?? '') }}" class="admin-input w-full" placeholder="مثلاً: ارسال رایگان یا موجودی محدود" maxlength="100">
             @error('card_text')<p class="admin-field-error">{{ $message }}</p>@enderror
-            <p class="admin-field-hint">اگر پر شود، زیر قیمت در کارت محصول (هم کارت عادی و هم پیش‌فروش) نمایش داده می‌شود؛ اگر خالی بماند، چیزی اضافه نمی‌شود.</p>
+                        <p class="admin-field-hint">اگر پر شود، زیر قیمت در صفحه محصول (هم محصول عادی و هم صفحه پیش‌فروش) نمایش داده می‌شود؛ اگر خالی بماند، چیزی اضافه نمی‌شود.</p>
         </div>
         <div class="md:col-span-2">
             <label class="admin-field-label" for="description">توضیحات کامل</label>
