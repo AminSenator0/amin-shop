@@ -182,7 +182,7 @@
                     <div class="home-stat-divider" aria-hidden="true"></div>
                     <div class="home-stat">
  <p class="home-stat-value">24/7</p>
-<p class="home-stat-label">پشتیبانی</p>
+<p class="home-stat-label">پشتیبانی فعال</p>
                     </div>
                 </div>
             </div>
