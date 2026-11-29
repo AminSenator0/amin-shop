@@ -341,3 +341,144 @@ if (! function_exists('brand_logo_url')) {
         return asset('images/placeholder.svg');
     }
 }
+
+if (! function_exists('sanitize_rich_text')) {
+    /**
+     * پاک‌سازی امن HTML ادیتور توضیحات محصول (ضد XSS).
+     *
+     * فقط تگ‌های مجازِ خروجی ادیتور نگه داشته می‌شود و بقیه باز (unwrap)
+     * می‌شوند تا متن داخلشان حذف نشود. از صفت‌ها فقط href لینک با پروتکل
+     * امن (http/https/mailto/tel/مسیر داخلی) باقی می‌ماند؛ همه‌ی رویدادها
+     * (onclick و…)، استایل‌ها و پروتکل‌های خطرناک (javascript: و…) حذف می‌شوند.
+     */
+    function sanitize_rich_text(?string $html): string
+    {
+        $html = trim((string) $html);
+
+        if ($html === '') {
+            return '';
+        }
+
+        $allowedTags = [
+            'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike',
+            'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'a',
+        ];
+
+        $dangerousTags = [
+            'script', 'style', 'iframe', 'object', 'embed',
+            'form', 'input', 'button', 'textarea', 'select',
+        ];
+
+        $dom = new DOMDocument('1.0', 'UTF-8');
+
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML(
+            '<?xml encoding="UTF-8"><div id="sanitize-root">'.$html.'</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $root = (new DOMXPath($dom))->query('//*[@id="sanitize-root"]')->item(0);
+
+        if (! $root) {
+            return e($html);
+        }
+
+        $walker = function (\DOMNode $node) use (&$walker, $allowedTags, $dangerousTags): void {
+            // از آخر به اول، چون ممکن است فرزندان جابه‌جا یا حذف شوند
+            for ($i = $node->childNodes->length - 1; $i >= 0; $i--) {
+                $child = $node->childNodes->item($i);
+
+                if ($child instanceof \DOMProcessingInstruction || $child instanceof \DOMComment) {
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                if (! $child instanceof \DOMElement) {
+                    continue;
+                }
+
+                $tag = strtolower($child->tagName);
+
+                // تگ‌های خطرناک با تمام محتوایشان حذف می‌شوند
+                if (in_array($tag, $dangerousTags, true)) {
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                // تگ غیرمجاز → باز کردن (متن داخلش حفظ می‌شود)
+                if (! in_array($tag, $allowedTags, true)) {
+                    while ($child->firstChild) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                // حذف همه‌ی صفت‌ها به‌جز href/target/rel لینک
+                $attrsToRemove = [];
+
+                foreach ($child->attributes as $attr) {
+                    $name = strtolower($attr->nodeName);
+
+                    if ($tag === 'a' && in_array($name, ['href', 'target', 'rel'], true)) {
+                        continue;
+                    }
+
+                    $attrsToRemove[] = $attr->nodeName;
+                }
+
+                foreach ($attrsToRemove as $name) {
+                    $child->removeAttribute($name);
+                }
+
+                // امن‌سازی لینک
+                if ($tag === 'a') {
+                    $href = trim((string) $child->getAttribute('href'));
+                    $safe = false;
+
+                    if ($href !== '') {
+                        if (preg_match('~^(https?://|mailto:|tel:)~i', $href) === 1) {
+                            $safe = true;
+                        } elseif (str_starts_with($href, '/') || str_starts_with($href, './')
+                            || str_starts_with($href, '../') || str_starts_with($href, '#')) {
+                            $safe = true; // مسیر داخلی
+                        } elseif (preg_match('~^[a-z][a-z0-9+.\-]*:~i', $href) !== 1) {
+                            $safe = true; // بدون پروتکل → نسبی
+                        }
+                    }
+
+                    if ($safe) {
+                        $child->setAttribute('href', $href);
+                    } else {
+                        $child->removeAttribute('href');
+                    }
+
+                    if ($child->getAttribute('target') !== '') {
+                        $child->setAttribute('target', '_blank');
+                        $child->setAttribute('rel', 'noopener nofollow');
+                    } else {
+                        $child->removeAttribute('target');
+                        $child->removeAttribute('rel');
+                    }
+                }
+
+                $walker($child);
+            }
+        };
+
+        $walker($root);
+
+        $clean = '';
+
+        foreach ($root->childNodes as $child) {
+            $clean .= $dom->saveHTML($child);
+        }
+
+        return $clean;
+    }
+}
