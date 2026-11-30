@@ -6,6 +6,7 @@ use App\Models\SiteVisit;
 use App\Support\UserAgentParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SiteVisitService
 {
@@ -13,12 +14,16 @@ class SiteVisitService
     {
         $key = $this->visitorKey($request);
         $today = today()->toDateString();
+        $referrerHost = $this->referrerHost($request);
 
-        // اگر بازدیدکننده امروز قبلاً ثبت شده → فقط شمارنده صفحه را زیاد کن
+        // بازدیدکننده امروز قبلاً ثبت شده → شمارنده صفحه + آخرین بازدید آپدیت می‌شود
         $updated = SiteVisit::query()
             ->where('visit_date', $today)
             ->where('visitor_key', $key)
-            ->increment('page_views');
+            ->update([
+                'last_seen_at' => now(),
+                'page_views' => DB::raw('page_views + 1'),
+            ]);
 
         if (! $updated) {
             SiteVisit::query()->insertOrIgnore([
@@ -27,9 +32,18 @@ class SiteVisitService
                 'page_views' => 1,
                 'os' => UserAgentParser::os($request->userAgent()),
                 'browser' => UserAgentParser::browser($request->userAgent()),
+                'referrer_host' => $referrerHost,
+                'last_seen_at' => now(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+        } elseif ($referrerHost) {
+            // اگر رکورد فعلی منبع ندارد ولی حالا از یک سایت خارجی آمده، ثبت کن
+            SiteVisit::query()
+                ->where('visit_date', $today)
+                ->where('visitor_key', $key)
+                ->whereNull('referrer_host')
+                ->update(['referrer_host' => $referrerHost]);
         }
     }
 
@@ -73,6 +87,25 @@ class SiteVisitService
                 'visitors' => (int) ($counts[$date->toDateString()] ?? 0),
             ];
         })->values();
+    }
+
+    /** فقط دامنه referrer خارجی؛ اگر رفرر از خود سایت باشد null برمی‌گرداند */
+    private function referrerHost(Request $request): ?string
+    {
+        $referer = $request->header('referer');
+
+        if (! $referer || ! ($host = parse_url($referer, PHP_URL_HOST))) {
+            return null;
+        }
+
+        $host = strtolower(preg_replace('/^www\./', '', $host));
+        $ownHost = parse_url(config('app.url'), PHP_URL_HOST);
+
+        if ($ownHost && $host === strtolower(preg_replace('/^www\./', '', $ownHost))) {
+            return null; // گشت‌زنی داخلی صفحات سایت - منبع محسوب نمی‌شود
+        }
+
+        return substr($host, 0, 255);
     }
 
     private function visitorKey(Request $request): string
