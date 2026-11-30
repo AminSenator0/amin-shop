@@ -46,16 +46,20 @@ class UserPresaleOrderController extends Controller
         return view('user.presale-orders.show', compact('order', 'totalDue', 'remaining', 'minInstallment', 'deadlinePassed'));
     }
 
-    public function pay(Request $request, Order $order)
+public function pay(Request $request, Order $order)
     {
         if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
             abort(403);
+
+        }
+        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
+            return back()->with('error', 'این سفارش لغو شده است.');
         }
 
         $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $baseRemaining = max(0, $totalDue - $order->subtotal);
-        $installmentsPaid = max(0, ($order->presale_total_paid ?? 0) - $order->payable);
-        $remaining = max(0, $baseRemaining - $installmentsPaid);
+        $remaining = max(0, $totalDue - (int) ($order->presale_total_paid ?? 0));
+        $minInstallment = min(100000, $remaining);
+        $deadlinePassed = $order->presale_deadline_at && now()->gt($order->presale_deadline_at);
 
         if ($remaining <= 0) {
             return back()->with('error', 'هیچ مبلغ باقی‌مانده‌ای برای پرداخت وجود ندارد.');
@@ -105,6 +109,8 @@ class UserPresaleOrderController extends Controller
                       session()->put('presale_installment_amount', $validated['amount']);
 return redirect()->route('c2c.show', $order);
         }
+
+       
 
         return back()->with('error', 'روش پرداخت نامعتبر است.');
     }
