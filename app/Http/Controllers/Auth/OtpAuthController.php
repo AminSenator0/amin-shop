@@ -110,11 +110,11 @@ class OtpAuthController extends Controller
         $this->otp->ensureEnabled();
         $channel = $this->otp->channel();
 
-        $rules = [
+         $rules = [
             'name' => ['required', 'string', 'max:255'],
+            'terms' => ['accepted'],
         ];
-        $attributes = ['name' => 'نام و نام خانوادگی'];
-
+        $attributes = ['name' => 'نام و نام خانوادگی', 'terms' => 'قوانین و مقررات'];
         if ($channel === OtpService::CHANNEL_MOBILE) {
             $rules['phone'] = ['required', new IranMobile, Rule::unique(User::class, 'phone')];
             $rules['email'] = ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class, 'email')];
@@ -139,10 +139,11 @@ class OtpAuthController extends Controller
             ? $validated['phone']
             : $validated['email'];
 
-        $sent = $this->otp->send(OtpService::PURPOSE_REGISTER, $destination, [
+         $sent = $this->otp->send(OtpService::PURPOSE_REGISTER, $destination, [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
+            'terms' => true,
         ]);
 
         $this->persistOtpChallenge([
@@ -184,6 +185,12 @@ class OtpAuthController extends Controller
             if ($name === '' || $email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw ValidationException::withMessages([
                     'code' => 'اطلاعات ثبت‌نام ناقص است. دوباره از ابتدا تلاش کنید.',
+                ]);
+            }
+
+                        if (($payload['terms'] ?? null) !== true) {
+                throw ValidationException::withMessages([
+                    'code' => 'پذیرش قوانین و مقررات برای ثبت‌نام الزامی است. دوباره از ابتدا تلاش کنید.',
                 ]);
             }
 

@@ -23,6 +23,7 @@ class RegisterRequest extends FormRequest
             'phone' => ['nullable', new IranMobile, 'unique:'.User::class.',phone'],
             // ✅ اضافه شد: regex انگلیسی-only
             'password' => ['required', 'confirmed', 'regex:/^[\x20-\x7E]+$/', Password::defaults()],
+                        'terms' => ['accepted'],
         ];
     }
     
@@ -33,6 +34,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'password.regex' => 'رمز عبور فقط باید شامل حروف انگلیسی، اعداد و نمادها باشد. استفاده از حروف فارسی مجاز نیست.',
+                        'terms.accepted' => 'برای ثبت‌نام باید قوانین و مقررات انیبوم را بپذیرید.',
         ];
     }
     

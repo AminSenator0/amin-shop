@@ -28,6 +28,7 @@
             method: @js($defaultMethod),
             otpSent: @js((bool) $otpSent),
             cooldown: @js($otpSent ? 60 : 0),
+            termsAccepted: @js((bool) old('terms')),
             tick() {
                 if (this.cooldown <= 0) return;
                 setTimeout(() => { this.cooldown--; this.tick(); }, 1000);
@@ -72,9 +73,41 @@
                 <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="auth-input !ps-4" />
             </div>
 
-            <button type="submit" class="btn-primary w-full !py-3 !mt-2">
+            <label
+                class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-all"
+                :class="termsAccepted
+                    ? 'border-teal-500 bg-teal-50/50'
+                    : 'border-gray-200 bg-gray-50/60 hover:border-teal-300 hover:bg-teal-50/30'"
+            >
+                <input
+                    type="checkbox"
+                    name="terms"
+                    value="1"
+                    x-model="termsAccepted"
+                    class="mt-1 h-5 w-5 shrink-0 accent-teal-600"
+                >
+                <span class="text-sm leading-6 text-gray-600">
+                    <a
+                        href="{{ route('pages.rules') }}"
+                        target="_blank"
+                        class="font-bold text-shop-primary underline decoration-teal-300 underline-offset-4 transition hover:text-shop-accent"
+                        @click.stop
+                    >قوانین و مقررات انیبوم</a>
+                    را خوانده‌ام و می‌پذیرم.
+                </span>
+            </label>
+            @error('terms')<p class="text-red-500 text-sm">{{ $message }}</p>@enderror
+
+            <button
+                type="submit"
+                class="btn-primary w-full !py-3 !mt-2 transition disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="!termsAccepted"
+            >
                 ایجاد حساب
             </button>
+            <p x-show="!termsAccepted" x-cloak class="text-center text-xs text-shop-muted">
+                برای ادامه، ابتدا قوانین را بپذیرید.
+            </p>
         </form>
 
         @if($otpEnabled)
@@ -109,7 +142,36 @@
                         </div>
                     @endif
 
-                    <button type="submit" class="btn-primary w-full !py-3 !mt-2">ارسال کد تایید</button>
+                    <label
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-all"
+                        :class="termsAccepted
+                            ? 'border-teal-500 bg-teal-50/50'
+                            : 'border-gray-200 bg-gray-50/60 hover:border-teal-300 hover:bg-teal-50/30'"
+                    >
+                        <input
+                            type="checkbox"
+                            name="terms"
+                            value="1"
+                            x-model="termsAccepted"
+                            class="mt-1 h-5 w-5 shrink-0 accent-teal-600"
+                        >
+                        <span class="text-sm leading-6 text-gray-600">
+                            <a
+                                href="{{ route('pages.rules') }}"
+                                target="_blank"
+                                class="font-bold text-shop-primary underline decoration-teal-300 underline-offset-4 transition hover:text-shop-accent"
+                                @click.stop
+                            >قوانین و مقررات انیبوم</a>
+                            را خوانده‌ام و می‌پذیرم.
+                        </span>
+                    </label>
+                    @error('terms')<p class="text-red-500 text-sm">{{ $message }}</p>@enderror
+
+                    <button
+                        type="submit"
+                        class="btn-primary w-full !py-3 !mt-2 transition disabled:cursor-not-allowed disabled:opacity-50"
+                        :disabled="!termsAccepted"
+                    >ارسال کد تایید</button>
                 </form>
 
                 <div class="space-y-5" x-show="otpSent" @if($otpSent) style="display: block" @else x-cloak @endif>
