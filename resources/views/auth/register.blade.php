@@ -73,29 +73,134 @@
                 <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="auth-input !ps-4" />
             </div>
 
-            <label
-                class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-all"
-                :class="termsAccepted
-                    ? 'border-teal-500 bg-teal-50/50'
-                    : 'border-gray-200 bg-gray-50/60 hover:border-teal-300 hover:bg-teal-50/30'"
+ 
+<label
+    class="terms-accept-card group relative flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 sm:p-5 transition-all duration-300"
+    :class="termsAccepted
+        ? 'terms-accept-card--active'
+        : 'terms-accept-card--idle'"
+>
+    {{-- Checkbox --}}
+    <span class="terms-checkbox-wrap mt-0.5 relative flex h-6 w-6 shrink-0 items-center justify-center">
+        <input
+            type="checkbox"
+            name="terms"
+            value="1"
+            x-model="termsAccepted"
+            class="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+        >
+
+        <span
+            class="terms-checkbox flex h-6 w-6 items-center justify-center rounded-lg border-2 transition-all duration-300"
+            :class="termsAccepted
+                ? 'border-teal-600 bg-teal-600 shadow-md shadow-teal-600/20'
+                : 'border-gray-300 bg-white group-hover:border-teal-400'"
+        >
+            <svg
+                class="h-4 w-4 text-white transition-all duration-200"
+                :class="termsAccepted ? 'scale-100 opacity-100' : 'scale-50 opacity-0'"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="3"
             >
-                <input
-                    type="checkbox"
-                    name="terms"
-                    value="1"
-                    x-model="termsAccepted"
-                    class="mt-1 h-5 w-5 shrink-0 accent-teal-600"
-                >
-                <span class="text-sm leading-6 text-gray-600">
-                    <a
-                        href="{{ route('pages.rules') }}"
-                        target="_blank"
-                        class="font-bold text-shop-primary underline decoration-teal-300 underline-offset-4 transition hover:text-shop-accent"
-                        @click.stop
-                    >قوانین و مقررات انیبوم</a>
-                    را خوانده‌ام و می‌پذیرم.
-                </span>
-            </label>
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M5 13l4 4L19 7"
+                />
+            </svg>
+        </span>
+    </span>
+
+    {{-- Content --}}
+    <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-extrabold text-gray-800 transition-colors"
+                  :class="termsAccepted ? 'text-teal-800' : 'group-hover:text-gray-900'">
+                تأیید قوانین و مقررات
+            </span>
+
+            <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-bold transition-all duration-300"
+                :class="termsAccepted
+                    ? 'bg-teal-100 text-teal-700'
+                    : 'bg-gray-100 text-gray-500'"
+                x-text="termsAccepted ? 'تأیید شد' : 'ضروری'"
+            ></span>
+        </span>
+
+        <span class="mt-1.5 block text-xs leading-6 text-gray-500 sm:text-sm">
+            با مطالعه
+            <a
+                href="{{ route('pages.rules') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 font-extrabold text-shop-primary underline decoration-teal-300 underline-offset-4 transition-colors hover:text-shop-accent"
+                @click.stop
+            >
+                قوانین و مقررات انیبوم
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a1.5 1.5 0 011.5 1.5V12m-7.5-6l7.5 7.5M18 13.5V18a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V7.5A1.5 1.5 0 016 6h4.5"/>
+                </svg>
+            </a>
+            را خوانده‌ام و با مفاد آن موافقم.
+        </span>
+    </span>
+
+    {{-- Status icon --}}
+    <span
+        class="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-300"
+        :class="termsAccepted
+            ? 'bg-teal-100 text-teal-600'
+            : 'bg-gray-100 text-gray-400'"
+    >
+        <svg x-show="!termsAccepted" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.008v.008H12v-.008zM21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+
+        <svg x-show="termsAccepted" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+    </span>
+</label>
+
+<style>
+    .terms-accept-card {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .terms-accept-card--idle {
+        border-color: #e5e7eb;
+        background: linear-gradient(135deg, #ffffff, #f9fafb);
+    }
+
+    .terms-accept-card--idle:hover {
+        border-color: #99e5d0;
+        background: linear-gradient(135deg, #f0fdfa, #ffffff);
+        box-shadow: 0 8px 24px rgba(13, 148, 136, .07);
+        transform: translateY(-1px);
+    }
+
+    .terms-accept-card--active {
+        border-color: #5eead4;
+        background: linear-gradient(135deg, #f0fdfa, #f7fffd);
+        box-shadow: 0 8px 25px rgba(13, 148, 136, .09);
+    }
+
+    .terms-accept-card:focus-within .terms-checkbox {
+        outline: 3px solid rgba(13, 148, 136, .18);
+        outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .terms-accept-card,
+        .terms-accept-card * {
+            transition-duration: .01ms !important;
+        }
+    }
+</style>
+
             @error('terms')<p class="text-red-500 text-sm">{{ $message }}</p>@enderror
 
             <button
