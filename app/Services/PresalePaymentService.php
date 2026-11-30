@@ -311,9 +311,8 @@ class PresalePaymentService
             return;
         }
 
-        $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $paid = $order->presale_total_paid ?? 0;
-
+               $totalDue = $order->presaleTotalDue();
+        $paid = $order->presaleGoodsPaid();
         if ($totalDue > 0 && $paid >= $totalDue) {
             $order->update([
                 'presale_status'    => PresaleStatus::Completed->value,
