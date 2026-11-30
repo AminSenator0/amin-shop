@@ -131,7 +131,6 @@
         </span>
 
         <span class="mt-1.5 block text-xs leading-6 text-gray-500 sm:text-sm">
-            با مطالعه
             <a
                 href="{{ route('pages.rules') }}"
                 target="_blank"
