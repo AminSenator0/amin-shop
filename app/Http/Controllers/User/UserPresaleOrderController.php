@@ -48,6 +48,10 @@ class UserPresaleOrderController extends Controller
     {
         if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
             abort(403);
+
+        }
+        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
+            return back()->with('error', 'این سفارش لغو شده است.');
         }
 
         $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
@@ -112,7 +116,9 @@ return redirect()->route('c2c.show', $order);
         if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
             abort(403);
         }
-
+        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
+            return back()->with('error', 'این سفارش لغو شده است.');
+        }
         if ($order->payment_status !== \App\Enums\PaymentStatus::Pending) {
             return back()->with('error', 'این سفارش قبلاً پرداخت شده است.');
         }
