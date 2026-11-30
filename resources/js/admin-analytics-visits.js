@@ -299,4 +299,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initDoughnutChart('osChart');
     initDoughnutChart('browserChart');
+    initDoughnutChart('sourceChart');
 });
