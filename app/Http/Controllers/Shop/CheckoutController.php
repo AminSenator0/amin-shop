@@ -296,12 +296,40 @@ class CheckoutController extends Controller
 
     private function storePresale(array $validated, $address, $cartItems)
     {
-        $presaleItem = $cartItems->firstWhere('sale_type', 'presale');
-        $presaleProduct = \App\Models\PresaleProduct::find($presaleItem['presale_product_id']);
+        // ─── اعتبارسنجی همه آیتم‌های پیش‌فروش سبد (نه فقط اولی) ───
+        $presaleItems = $cartItems->where('sale_type', 'presale');
 
-        if (! $presaleProduct || ! $presaleProduct->campaign->isOpenNow()) {
-            return back()->with('error', 'کمپین پیش‌فروش در حال حاضر باز نیست.');
+        if ($presaleItems->isEmpty()) {
+            return back()->with('error', 'سبد خرید شما خالی است.');
         }
+
+        $presaleProductIds = $presaleItems->pluck('presale_product_id')->filter()->unique()->values();
+
+        $presaleProducts = \App\Models\PresaleProduct::with(['campaign', 'product'])
+            ->whereIn('id', $presaleProductIds)
+            ->get();
+
+        if ($presaleProducts->count() !== $presaleProductIds->count()) {
+            return back()->with('error', 'یکی از محصولات پیش‌فروش سبد یافت نشد.');
+        }
+
+        // هر محصول باید فعال و کمپینش باز باشد
+        $unavailable = $presaleProducts->first(
+            fn ($pp) => ! $pp->is_active || ! $pp->campaign || ! $pp->campaign->isOpenNow()
+        );
+
+        if ($unavailable) {
+            return back()->with('error', 'کمپین پیش‌فروش «'.($unavailable->product->name ?? 'محصول').'» در حال حاضر باز نیست.');
+        }
+
+        // همه آیتم‌ها باید متعلق به یک کمپین باشند (سفارش فقط یک presale_campaign_id دارد)
+        $campaignIds = $presaleProducts->pluck('campaign_id')->unique();
+
+        if ($campaignIds->count() > 1) {
+            return back()->with('error', 'سبد خرید نمی‌تواند هم‌زمان شامل محصولات پیش‌فروش از کمپین‌های مختلف باشد.');
+        }
+
+        $presaleProduct = $presaleProducts->first();
 
         try {
             $order = DB::transaction(function () use ($validated, $address, $cartItems, $presaleProduct) {
