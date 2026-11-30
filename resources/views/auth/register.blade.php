@@ -66,6 +66,16 @@
             <div>
                 <label for="password" class="auth-label">رمز عبور</label>
                 <input id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="auth-input !ps-4" />
+                <button
+            type="button"
+            onclick="togglePasswordVisibility()"
+            class="absolute inset-y-0 left-3 flex items-center text-shop-muted hover:text-shop-primary transition-colors"
+            aria-label="نمایش رمز عبور"
+        >
+            <svg id="password-eye-show" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6 9.75-6 9.75 6 9.75 6-3.75 6-9.75 6-9.75-6-9.75-6z" />
+                <circle cx="12" cy="12" r="2.5" />
+            </svg>
             </div>
 
             <div>
