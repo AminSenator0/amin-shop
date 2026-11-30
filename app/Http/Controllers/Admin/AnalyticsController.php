@@ -22,9 +22,12 @@ class AnalyticsController extends Controller
         $uniqueVisitors  = $this->analytics->uniqueVisitorsChart($from, $to);
         $osStats         = $this->analytics->osStats($from, $to);
         $browserStats    = $this->analytics->browserStats($from, $to);
+        $sourceStats     = $this->analytics->sourceStats($from, $to);
+        $onlineCount     = $this->analytics->onlineCount();
 
         return view('admin.analytics.visits', compact(
-            'summary', 'pageViews', 'uniqueVisitors', 'osStats', 'browserStats', 'rangeKey', 'rangeTitle'
+            'summary', 'pageViews', 'uniqueVisitors', 'osStats', 'browserStats',
+            'sourceStats', 'onlineCount', 'rangeKey', 'rangeTitle'
         ));
     }
     /** تب ۲ — آمار محصولات */
