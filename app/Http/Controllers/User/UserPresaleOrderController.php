@@ -36,8 +36,8 @@ class UserPresaleOrderController extends Controller
 
                 $order->load(['items.product', 'items.presaleProduct', 'presaleCampaign', 'presalePayments']);
 
-              $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $remaining = max(0, $totalDue - (int) ($order->presale_total_paid ?? 0));
+                   $totalDue = $order->presaleTotalDue();
+        $remaining = $order->presaleRemaining();
         $minInstallment = min(100000, $remaining);
         $deadlinePassed = $order->presale_deadline_at && now()->gt($order->presale_deadline_at);
 
@@ -54,8 +54,8 @@ public function pay(Request $request, Order $order)
             return back()->with('error', 'این سفارش لغو شده است.');
         }
 
-        $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $remaining = max(0, $totalDue - (int) ($order->presale_total_paid ?? 0));
+               $totalDue = $order->presaleTotalDue();
+        $remaining = $order->presaleRemaining();
         $minInstallment = min(100000, $remaining);
         $deadlinePassed = $order->presale_deadline_at && now()->gt($order->presale_deadline_at);
 
