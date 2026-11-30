@@ -118,14 +118,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/checkout/coupon', [CouponController::class, 'destroy'])->name('checkout.coupon.destroy');
     Route::get('/checkout/payment/{order}', [CheckoutController::class, 'payment'])->name('checkout.payment');
     Route::post('/checkout/payment/{order}', [CheckoutController::class, 'processPayment'])->middleware('throttle:payment')->name('checkout.payment.process');
-        Route::post('/checkout/payment/{order}/presale', [CheckoutController::class, 'payPresale'])->name('checkout.presale.pay');
     Route::post('/products/{product}/reviews', [ReviewController::class, 'store'])->name('products.reviews.store');
-Route::post('/checkout/payment/{order}', [CheckoutController::class, 'processPayment'])->name('checkout.payment.process');
  
 
         Route::post('/cart/presale', [CartController::class, 'addPresale'])->name('cart.presale.store');
-            Route::post('/checkout/payment/{order}/presale', [CheckoutController::class, 'payPresale'])->name('checkout.presale.pay');
-                Route::post('/cart/presale', [CartController::class, 'addPresale'])->name('cart.presale.store');
     // ===== کیف پول =====
     Route::get('/wallet', [\App\Http\Controllers\User\WalletController::class, 'index'])->name('wallet.index');
     Route::post('/wallet/charge', [\App\Http\Controllers\User\WalletController::class, 'charge'])->middleware('throttle:payment')->name('wallet.charge');
@@ -207,7 +203,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('products', AdminProductController::class)->except(['show']);
     Route::delete('products/{product}/images/{image}', [AdminProductController::class, 'destroyImage'])->name('products.images.destroy');
     Route::resource('categories', AdminCategoryController::class)->except(['show']);
-    Route::get('/products/{product}/custom-fields', [ProductController::class, 'customFields'])->name('admin.products.custom-fields');
     Route::get('orders/export', [AdminOrderController::class, 'export'])->name('orders.export');
     Route::patch('orders/mark-all-read', [AdminOrderController::class, 'markAllRead'])->name('orders.mark-all-read');
     Route::get('orders/create', [AdminOrderController::class, 'create'])->name('orders.create');
