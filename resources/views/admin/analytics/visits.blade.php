@@ -122,8 +122,14 @@
         </div>
 
         {{-- ─── کارت‌های خلاصه ─────────────────────────────── --}}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                                <x-admin.stat-card
+                label="کاربران آنلاین"
+                :value="$onlineCount"
+                color="rose"
+                subtext="افرادی که همین حالا در سایت هستند"
+                icon='<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" /></svg>'
+            />
             <x-admin.stat-card
                 label="مجموع بازدید صفحه"
                 :value="$summary['page_views_total']"
@@ -263,7 +269,7 @@
 
 
         {{-- ─── نمودارهای توزیعی ───────────────────────────── --}}
-        <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
 
             {{-- Operating systems --}}
             <div class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
@@ -370,6 +376,50 @@
             </div>
 
         </div>
+            {{-- Traffic sources --}}
+            <div class="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
 
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-5 py-5 sm:px-6">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h2 class="text-sm font-extrabold text-zinc-800">منابع ورود کاربران</h2>
+                            <p class="mt-1 text-xs text-zinc-500">کاربران از کجا سایت شما را پیدا کرده‌اند</p>
+                        </div>
+                    </div>
+
+                    <span class="rounded-full border border-rose-100 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
+                        {{ $rangeTitle }}
+                    </span>
+                </div>
+
+                <div class="p-4 sm:p-6">
+                    <div class="relative mx-auto h-72 w-full max-w-md sm:h-80">
+                        <canvas
+                            id="sourceChart"
+                            role="img"
+                            aria-label="نمودار منابع ورود کاربران"
+                            data-chart="{{ json_encode(
+                                $sourceStats->map(fn ($row) => [
+                                    'label' => $row['label'],
+                                    'count' => $row['value'],
+                                ])->values()
+                            ) }}">
+                        </canvas>
+                    </div>
+                </div>
+
+                <div class="border-t border-zinc-100 bg-zinc-50/70 px-5 py-3">
+                    <p class="flex items-center gap-2 text-xs text-zinc-500">
+                        <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                        سهم هر منبع از بازدیدکنندگان یکتا
+                    </p>
+                </div>
+            </div>
     </div>
 @endsection
