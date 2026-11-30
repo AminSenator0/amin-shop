@@ -24,7 +24,7 @@ class PresalePaymentService
     public function requestZarinpalDeposit(Order $order, ?int $amount = null): array
     {
         $amount = $amount ?? $this->getDepositAmount($order);
-        
+
         return DB::transaction(function () use ($order, $amount) {
             $payment = $this->createPaymentRecord($order, $amount, 'zarinpal', 'presale');
 
@@ -344,10 +344,9 @@ class PresalePaymentService
             return (int) $order->payable;
         }
 
-        $installmentsPaid = max(0, (int) $order->presale_total_paid - (int) $order->payable);
-        $baseRemaining = max(0, $final + $penalty - (int) $order->subtotal);
-
-        return max(0, $baseRemaining - $installmentsPaid);
+        // مانده = جمع نهایی + جریمه − کل مبالغ واقعاً پرداخت‌شده
+        // (presale_total_paid شامل بیعانه واقعی با لحاظ کوپن/ارسال/کیف پول است)
+        return max(0, $final + $penalty - (int) ($order->presale_total_paid ?? 0));
     }
 
     private function validateInstallment(Order $order, int $amount): void

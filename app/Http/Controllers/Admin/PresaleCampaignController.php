@@ -95,6 +95,10 @@ class PresaleCampaignController extends Controller
 
     public function destroy(PresaleCampaign $presaleCampaign)
     {
+        if ($presaleCampaign->presaleOrders()->exists()) {
+            return back()->with('error', 'این کمپین سفارش دارد و قابل حذف نیست. برای توقف فروش، کمپین را ببندید.');
+        }
+
         $presaleCampaign->delete();
 
         return redirect()->route('admin.presale.campaigns.index')
@@ -105,7 +109,7 @@ class PresaleCampaignController extends Controller
     public function extend(Request $request, PresaleCampaign $presaleCampaign)
     {
         $validated = $request->validate([
-            'new_ends_at' => ['required', 'date', 'after:ends_at'],
+                    'new_ends_at' => ['required', 'date', 'after:'.$presaleCampaign->ends_at->toDateTimeString()],
         ]);
 
         $presaleCampaign->update([
