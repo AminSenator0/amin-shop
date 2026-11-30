@@ -452,6 +452,7 @@
         </div>
     </div>
 </section>
+@endif
 
 @include('shop.partials.home-extras-bottom')
 
