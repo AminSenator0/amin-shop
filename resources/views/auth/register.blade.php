@@ -246,29 +246,134 @@
                         </div>
                     @endif
 
-                    <label
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-all"
-                        :class="termsAccepted
-                            ? 'border-teal-500 bg-teal-50/50'
-                            : 'border-gray-200 bg-gray-50/60 hover:border-teal-300 hover:bg-teal-50/30'"
-                    >
-                        <input
-                            type="checkbox"
-                            name="terms"
-                            value="1"
-                            x-model="termsAccepted"
-                            class="mt-1 h-5 w-5 shrink-0 accent-teal-600"
-                        >
-                        <span class="text-sm leading-6 text-gray-600">
-                            <a
-                                href="{{ route('pages.rules') }}"
-                                target="_blank"
-                                class="font-bold text-shop-primary underline decoration-teal-300 underline-offset-4 transition hover:text-shop-accent"
-                                @click.stop
-                            >قوانین و مقررات انیبوم</a>
-                            را خوانده‌ام و می‌پذیرم.
-                        </span>
-                    </label>
+ 
+<label
+    class="terms-accept-card group relative flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 transition-all duration-300"
+    :class="termsAccepted
+        ? 'is-accepted border-teal-500 bg-teal-50/60 shadow-sm shadow-teal-100'
+        : 'border-gray-200 bg-gray-50/60 hover:border-teal-300 hover:bg-teal-50/30'"
+>
+    <span class="relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+        <input
+            type="checkbox"
+            name="terms"
+            value="1"
+            x-model="termsAccepted"
+            class="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+        >
+
+        <span
+            class="flex h-6 w-6 items-center justify-center rounded-lg border-2 border-gray-300 bg-white transition-all duration-200 peer-checked:scale-105 peer-checked:border-teal-600 peer-checked:bg-teal-600 peer-focus-visible:ring-4 peer-focus-visible:ring-teal-500/20"
+        >
+            <svg
+                class="h-4 w-4 scale-0 text-white transition-transform duration-200 peer-checked:scale-100"
+                :class="termsAccepted ? 'scale-100' : 'scale-0'"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M4.5 10.5L8.2 14L15.5 6.5"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+        </span>
+    </span>
+
+    <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-extrabold text-gray-800">
+                تأیید قوانین و مقررات
+            </span>
+
+            <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-bold transition-all duration-300"
+                :class="termsAccepted
+                    ? 'bg-teal-100 text-teal-700'
+                    : 'bg-gray-200/80 text-gray-500'"
+                x-text="termsAccepted ? 'تأیید شد' : 'ضروری'"
+            ></span>
+        </span>
+
+        <span class="mt-1 block text-sm leading-7 text-gray-600">
+            <a
+                href="{{ route('pages.rules') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-extrabold text-shop-primary underline decoration-teal-300 underline-offset-4 transition-colors hover:text-shop-accent"
+                @click.stop
+            >قوانین و مقررات انیبوم</a>
+            را مطالعه کرده‌ام و با مفاد آن موافقم.
+        </span>
+    </span>
+
+    <span
+        class="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300"
+        :class="termsAccepted
+            ? 'bg-teal-100 text-teal-600'
+            : 'bg-gray-100 text-gray-400'"
+    >
+        <svg
+            x-show="termsAccepted"
+            x-cloak
+            class="h-4 w-4"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+        >
+            <path
+                d="M4.5 10.5L8.2 14L15.5 6.5"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+        </svg>
+
+        <svg
+            x-show="!termsAccepted"
+            x-cloak
+            class="h-4 w-4"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+        >
+            <path
+                d="M10 5V10M10 13.5V13.6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+            />
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+    </span>
+</label>
+
+<style>
+    .terms-accept-card {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .terms-accept-card:focus-within {
+        outline: 3px solid rgba(13, 148, 136, 0.13);
+        outline-offset: 3px;
+    }
+
+    .terms-accept-card.is-accepted {
+        border-color: #14b8a6;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .terms-accept-card,
+        .terms-accept-card * {
+            transition-duration: 0.01ms !important;
+        }
+    }
+</style>
+
                     @error('terms')<p class="text-red-500 text-sm">{{ $message }}</p>@enderror
 
                     <button
