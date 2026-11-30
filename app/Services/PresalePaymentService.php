@@ -351,6 +351,9 @@ class PresalePaymentService
 
     private function validateInstallment(Order $order, int $amount): void
     {
+        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
+            throw new \RuntimeException('این سفارش لغو شده است.');
+        }
         if (! $order->presale_final_total) {
             throw new \RuntimeException('قیمت نهایی هنوز تعیین نشده است.');
         }
