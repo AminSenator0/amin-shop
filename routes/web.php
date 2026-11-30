@@ -232,7 +232,7 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
             ];
         }),
     ]);
-})->name('admin.products.custom-fields');
+})->name('products.custom-fields');
         // ===== مدیریت پیش‌فروش =====
     Route::prefix('presale')->name('presale.')->group(function () {
         Route::get('campaigns', [AdminPresaleCampaignController::class, 'index'])->name('campaigns.index');
