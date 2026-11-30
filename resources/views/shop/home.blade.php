@@ -424,6 +424,7 @@
 @endif
 
 {{-- ── Promo CTA ── --}}
+@if($store['promoBannerEnabled'])
 <section class="home-section home-cta-section">
     <div class="home-section-container home-section-container--tight">
         <div class="home-cta-banner">
