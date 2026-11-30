@@ -338,15 +338,13 @@ class PresalePaymentService
     private function amountDue(Order $order): int
     {
         $final = (int) ($order->presale_final_total ?? 0);
-        $penalty = (int) ($order->presale_penalties_total ?? 0);
 
         if ($final === 0) {
             return (int) $order->payable;
         }
 
-        // مانده = جمع نهایی + جریمه − کل مبالغ واقعاً پرداخت‌شده
-        // (presale_total_paid شامل بیعانه واقعی با لحاظ کوپن/ارسال/کیف پول است)
-        return max(0, $final + $penalty - (int) ($order->presale_total_paid ?? 0));
+        // مانده = قیمت نهایی کالا + جریمه − مبلغ پرداخت‌شده‌ی بابت کالا (پول پست کنار گذاشته می‌شود)
+        return $order->presaleRemaining();
     }
 
     private function validateInstallment(Order $order, int $amount): void
