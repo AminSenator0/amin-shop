@@ -305,6 +305,10 @@
                 <input type="text" name="promo_banner_text" id="promo_banner_text" value="{{ old('promo_banner_text', $settings['promo_banner_text']) }}" class="admin-input w-full">
                 @error('promo_banner_text')<p class="admin-field-error">{{ $message }}</p>@enderror
             </div>
+                        <label class="admin-slider-active">
+                <input type="checkbox" name="promo_banner_enabled" value="1" @checked(old('promo_banner_enabled', $settings['promo_banner_enabled'] ?? '1') == '1')>
+                <div><p class="admin-slider-active-title">نمایش بنر تبلیغاتی در صفحه اصلی</p><p class="admin-slider-active-desc">با غیرفعال کردن، این بنر در فروشگاه دیده نمی‌شود.</p></div>
+            </label>
             <label class="admin-slider-active">
                 <input type="checkbox" name="auto_approve_reviews" value="1" @checked(old('auto_approve_reviews', $settings['auto_approve_reviews']) == '1')>
                 <div><p class="admin-slider-active-title">تأیید خودکار نظرات</p><p class="admin-slider-active-desc">نظرات بلافاصله در صفحه محصول نمایش داده می‌شوند</p></div>

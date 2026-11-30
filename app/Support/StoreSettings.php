@@ -1028,6 +1028,7 @@ class StoreSettings
                 'threshold' => $freeShippingThreshold > 0 ? format_price($freeShippingThreshold) : '',
             ]),
             'promoBannerText' => self::get('promo_banner_text'),
+            'promoBannerEnabled' => filter_var(self::get('promo_banner_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
             'newsletterEnabled' => self::bool('newsletter_enabled'),
             'whatsappFloatEnabled' => self::bool('whatsapp_float_enabled'),
             'trustBadges' => self::trustBadges(),

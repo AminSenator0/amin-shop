@@ -53,8 +53,8 @@ class StoreSettingsController extends Controller
                 }
             }
 
-            foreach ([
-                'auto_approve_reviews', 'newsletter_enabled', 'whatsapp_float_enabled', 'maintenance_mode',
+             foreach ([
+                'auto_approve_reviews', 'newsletter_enabled', 'whatsapp_float_enabled', 'maintenance_mode', 'promo_banner_enabled',
             ] as $key) {
                 StoreSetting::set($key, $request->boolean($key) ? '1' : '0', 'business', 'boolean');
             }

@@ -46,6 +46,7 @@ class StoreSettingsRequest extends FormRequest
             'free_shipping_threshold' => ['nullable', 'integer', 'min:0'],
             'promo_banner_title' => ['nullable', 'string', 'max:255'],
             'promo_banner_text' => ['nullable', 'string', 'max:500'],
+            'promo_banner_enabled' => ['nullable', 'boolean'],
             'auto_approve_reviews' => ['sometimes', 'boolean'],
             'newsletter_enabled' => ['sometimes', 'boolean'],
             'whatsapp_float_enabled' => ['sometimes', 'boolean'],
