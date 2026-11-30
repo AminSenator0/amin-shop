@@ -37,7 +37,9 @@ class UserPresaleOrderController extends Controller
                 $order->load(['items.product', 'items.presaleProduct', 'presaleCampaign', 'presalePayments']);
 
         $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $remaining = max(0, $totalDue - (int) ($order->presale_total_paid ?? 0));
+        $baseRemaining = max(0, $totalDue - $order->subtotal);
+        $installmentsPaid = max(0, ($order->presale_total_paid ?? 0) - $order->payable);
+        $remaining = max(0, $baseRemaining - $installmentsPaid);
         $minInstallment = min(100000, $remaining);
         $deadlinePassed = $order->presale_deadline_at && now()->gt($order->presale_deadline_at);
 
@@ -48,16 +50,12 @@ class UserPresaleOrderController extends Controller
     {
         if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
             abort(403);
-
-        }
-        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
-            return back()->with('error', 'این سفارش لغو شده است.');
         }
 
         $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
-        $remaining = max(0, $totalDue - (int) ($order->presale_total_paid ?? 0));
-        $minInstallment = min(100000, $remaining);
-        $deadlinePassed = $order->presale_deadline_at && now()->gt($order->presale_deadline_at);
+        $baseRemaining = max(0, $totalDue - $order->subtotal);
+        $installmentsPaid = max(0, ($order->presale_total_paid ?? 0) - $order->payable);
+        $remaining = max(0, $baseRemaining - $installmentsPaid);
 
         if ($remaining <= 0) {
             return back()->with('error', 'هیچ مبلغ باقی‌مانده‌ای برای پرداخت وجود ندارد.');
@@ -116,9 +114,7 @@ return redirect()->route('c2c.show', $order);
         if ($order->user_id !== auth()->id() || $order->order_type !== 'presale') {
             abort(403);
         }
-        if ($order->presale_status === PresaleStatus::Cancelled->value || $order->status === \App\Enums\OrderStatus::Cancelled) {
-            return back()->with('error', 'این سفارش لغو شده است.');
-        }
+
         if ($order->payment_status !== \App\Enums\PaymentStatus::Pending) {
             return back()->with('error', 'این سفارش قبلاً پرداخت شده است.');
         }
