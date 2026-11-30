@@ -306,7 +306,7 @@
                 class="font-extrabold text-shop-primary underline decoration-teal-300 underline-offset-4 transition-colors hover:text-shop-accent"
                 @click.stop
             >قوانین و مقررات انیبوم</a>
-            را مطالعه کرده‌ام و با مفاد آن موافقم.
+            را خوانده‌ام و با مفاد آن موافقم.
         </span>
     </span>
 
