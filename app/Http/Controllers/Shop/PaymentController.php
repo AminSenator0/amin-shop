@@ -121,17 +121,15 @@ class PaymentController extends Controller
     /**
      * مدیریت Callback پیش‌فروش (پرداخت بیعانه/قسط).
      */
+    /**
+     * مدیریت Callback پیش‌فروش (پرداخت بیعانه/قسط).
+     */
     private function handlePresaleCallback(PresalePayment $presalePayment)
     {
         $order = \App\Models\Order::find($presalePayment->order_id);
 
         if (! $order) {
             return redirect()->route('home')->with('error', 'سفارش یافت نشد.');
-        }
-
-        // اگه payment_authority روی Order ذخیره نشده، از PresalePayment بگیر
-        if (empty($order->payment_authority) || strlen((string) $order->payment_authority) !== 36) {
-            $order->forceFill(['payment_authority' => $presalePayment->authority])->save();
         }
 
         $alreadyVerified = false;
@@ -144,18 +142,14 @@ class PaymentController extends Controller
                     return;
                 }
 
-                                \Illuminate\Support\Facades\Log::info('Before verifyPayment', [
-                    'order_id' => $order->id,
-                    'order_payment_authority' => $order->payment_authority,
-                    'order_payment_authority_len' => strlen((string) $order->payment_authority),
-                    'presale_authority' => $presalePayment->authority,
-                    'presale_authority_len' => strlen((string) $presalePayment->authority),
-                ]);
+                // ⚠️ همیشه با authority خودِ PresalePayment وریفای شود،
+                // نه payment_authority سفارش (که ممکن است با درخواست‌های بعدی بازنویسی شده باشد)
+                $verifyResult = $this->zarinpal->verifyPayment($presalePayment->authority, $presalePayment->amount);
 
-                $verifyResult = $this->zarinpal->verifyPayment($order->payment_authority, $presalePayment->amount);
                 $presalePayment->update([
                     'status' => 'verified',
                     'ref_id' => $verifyResult['ref_id'],
+                    'paid_at' => now(),
                     'verified_at' => now(),
                 ]);
 
@@ -197,7 +191,6 @@ class PaymentController extends Controller
             ->route('user.orders.show', $order)
             ->with('success', $message);
     }
-
         /**
      * مدیریت Callback پست اضافی پیش‌فروش (idempotent).
      */
