@@ -11,9 +11,7 @@
 <div {{ $attributes->merge(['class' => 'product-purchase-panel' . ($compact ? ' product-purchase-panel--compact' : '')]) }}>
     @unless($compact)
         <div class="product-purchase-badges">
-            @if($product->category)
-                <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="badge">{{ $product->category->name }}</a>
-            @endif
+            <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="badge">{{ $product->category->name }}</a>
             @if($product->is_featured)
                 <span class="product-badge product-badge--featured">ویژه</span>
             @endif
@@ -403,20 +401,16 @@ function cfSelectChanged(sel) {
 function updateCfPrice() {
     let price = CF_BASE_PRICE;
 
-    // گزینه‌های دکمه‌ای و کشویی هر دو در محاسبه قیمت لحاظ می‌شوند.
-    document.querySelectorAll('[data-cf-option], select[name^="custom_fields["]').forEach(function (el) {
+    document.querySelectorAll('[data-cf-option]').forEach(function (el) {
         let selected = null;
-
         if (el.tagName === 'SELECT') {
-            selected = el.value !== '' ? el.selectedOptions[0] : null;
+            if (el.value !== '') selected = el.selectedOptions[0];
         } else if (el.classList.contains('is-selected')) {
             selected = el;
         }
-
         const p = selected ? selected.dataset.price : '';
         if (p !== '' && p !== undefined && p !== null) {
-            const parsedPrice = parseInt(p, 10);
-            if (Number.isFinite(parsedPrice)) price = parsedPrice;
+            price = parseInt(p, 10);
         }
     });
 
