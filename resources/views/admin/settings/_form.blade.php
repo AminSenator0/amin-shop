@@ -266,12 +266,359 @@
                 <p class="admin-field-hint">هر پاراگراف با خط خالی جدا شود. خطوط با • برای لیست</p>
                 @error('about_content')<p class="admin-field-error">{{ $message }}</p>@enderror
             </div>
-            <div>
-                <label for="rules_content" class="admin-field-label">صفحه قوانین</label>
-                <textarea name="rules_content" id="rules_content" rows="10" class="admin-input w-full resize-y font-mono text-sm leading-relaxed">{{ old('rules_content', $settings['rules_content']) }}</textarea>
-                <p class="admin-field-hint">هر بخش: عنوان در خط اول، متن در خط بعد — بخش‌ها با خط خالی جدا شوند</p>
-                @error('rules_content')<p class="admin-field-error">{{ $message }}</p>@enderror
+
+@php
+    $initialRulesContent = old('rules_content', $settings['rules_content'] ?? '');
+@endphp
+
+<div
+    x-data="{
+        sections: [],
+
+        init() {
+            const content = @js($initialRulesContent);
+
+            this.sections = content
+                .trim()
+                .split(/\n\s*\n/)
+                .map(section => {
+                    const lines = section.trim().split(/\r?\n/);
+
+                    return {
+                        title: (lines.shift() || '').trim(),
+                        body: lines.join('\n').trim()
+                    };
+                })
+                .filter(section => section.title || section.body);
+
+            if (!this.sections.length) {
+                this.sections = [{ title: '', body: '' }];
+            }
+        },
+
+        addSection() {
+            this.sections.push({ title: '', body: '' });
+        },
+
+        removeSection(index) {
+            if (this.sections.length === 1) {
+                this.sections = [{ title: '', body: '' }];
+                return;
+            }
+
+            if (!confirm('آیا از حذف این بخش اطمینان دارید؟')) return;
+
+            this.sections.splice(index, 1);
+        },
+
+        moveSection(index, direction) {
+            const target = index + direction;
+
+            if (target < 0 || target >= this.sections.length) return;
+
+            const current = this.sections[index];
+
+            this.sections.splice(index, 1);
+            this.sections.splice(target, 0, current);
+        },
+
+        serialize() {
+            return this.sections
+                .map(section => {
+                    const title = section.title.trim();
+                    const body = section.body.trim();
+
+                    if (!title && !body) return '';
+
+                    return body ? `${title}\n${body}` : title;
+                })
+                .filter(Boolean)
+                .join('\n\n');
+        },
+
+        previewOpen: false
+    }"
+    class="space-y-4"
+>
+    {{-- Hidden input: compatible with existing controller --}}
+    <input
+        type="hidden"
+        name="rules_content"
+        :value="serialize()"
+    >
+
+    {{-- Editor Header --}}
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <label class="admin-field-label">صفحه قوانین و مقررات</label>
+            <p class="mt-1 text-xs leading-6 text-shop-muted">
+                محتوای این بخش مستقیماً در صفحه قوانین فروشگاه نمایش داده می‌شود.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                @click="previewOpen = !previewOpen"
+                class="btn-glass inline-flex items-center gap-2 px-3 py-2 text-xs font-bold"
+            >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span x-text="previewOpen ? 'بستن پیش‌نمایش' : 'پیش‌نمایش'"></span>
+            </button>
+
+            <button
+                type="button"
+                @click="addSection()"
+                class="btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-bold"
+            >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                افزودن بخش
+            </button>
+        </div>
+    </div>
+
+    {{-- Editor Sections --}}
+    <div class="space-y-3">
+        <template x-for="(section, index) in sections" :key="index">
+            <div class="rules-editor-card overflow-hidden rounded-2xl border border-shop-border bg-shop-card">
+
+                {{-- Section Toolbar --}}
+                <div class="flex items-center justify-between gap-3 border-b border-shop-border/70 bg-shop-primary/[0.025] px-4 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span
+                            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-shop-primary/10 text-xs font-black text-shop-primary"
+                            x-text="String(index + 1).padStart(2, '0')"
+                        ></span>
+
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-shop-text" x-text="section.title || 'بخش جدید'"></p>
+                            <p class="mt-0.5 text-[11px] text-shop-muted">بخش قوانین فروشگاه</p>
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-1">
+                        <button
+                            type="button"
+                            @click="moveSection(index, -1)"
+                            :disabled="index === 0"
+                            class="rules-editor-action"
+                            title="انتقال به بالا"
+                            aria-label="انتقال به بالا"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="m6 14 6-6 6 6"/>
+                            </svg>
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="moveSection(index, 1)"
+                            :disabled="index === sections.length - 1"
+                            class="rules-editor-action"
+                            title="انتقال به پایین"
+                            aria-label="انتقال به پایین"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="m6 10 6 6 6-6"/>
+                            </svg>
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="removeSection(index)"
+                            class="rules-editor-action rules-editor-delete"
+                            title="حذف بخش"
+                            aria-label="حذف بخش"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Section Fields --}}
+                <div class="space-y-4 p-4 sm:p-5">
+                    <div>
+                        <label class="admin-field-label">
+                            عنوان بخش
+                            <span class="text-shop-primary">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            x-model="section.title"
+                            maxlength="250"
+                            placeholder="مثلاً: شرایط ثبت سفارش"
+                            class="admin-input mt-2 w-full"
+                        >
+                    </div>
+
+                    <div>
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <label class="admin-field-label">متن و توضیحات</label>
+                            <span class="text-[11px] text-shop-muted">می‌توانید چند پاراگراف بنویسید.</span>
+                        </div>
+
+                        <textarea
+                            x-model="section.body"
+                            rows="4"
+                            placeholder="متن قوانین این بخش را وارد کنید..."
+                            class="admin-input mt-0 w-full resize-y text-sm leading-8"
+                        ></textarea>
+                    </div>
+                </div>
             </div>
+        </template>
+    </div>
+
+    {{-- Add Section Button --}}
+    <button
+        type="button"
+        @click="addSection()"
+        class="rules-editor-add w-full rounded-2xl border-2 border-dashed border-shop-primary/20 px-4 py-4 text-sm font-bold text-shop-primary transition hover:border-shop-primary/50 hover:bg-shop-primary/[0.03]"
+    >
+        <span class="inline-flex items-center justify-center gap-2">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            افزودن بخش جدید
+        </span>
+    </button>
+
+    {{-- Live Preview --}}
+    <div
+        x-show="previewOpen"
+        x-cloak
+        x-transition.opacity.duration.200ms
+        class="rules-editor-preview overflow-hidden rounded-2xl border border-shop-border"
+    >
+        <div class="border-b border-shop-border bg-shop-primary/[0.035] px-4 py-4">
+            <div class="flex items-center gap-2">
+                <svg class="h-5 w-5 text-shop-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <h3 class="text-sm font-black text-shop-text">پیش‌نمایش قوانین</h3>
+            </div>
+            <p class="mt-1 text-xs text-shop-muted">نمایش تقریبی ساختار محتوای ثبت‌شده در فروشگاه</p>
+        </div>
+
+        <div class="divide-y divide-shop-border/60 px-4 sm:px-5">
+            <template x-for="(section, index) in sections" :key="index">
+                <div class="flex items-start gap-3 py-5">
+                    <span
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-shop-primary/5 text-xs font-black text-shop-primary"
+                        x-text="String(index + 1).padStart(2, '0')"
+                    ></span>
+
+                    <div class="min-w-0 flex-1">
+                        <h4
+                            class="text-sm font-black leading-7 text-shop-text"
+                            x-text="section.title || 'بدون عنوان'"
+                        ></h4>
+
+                        <p
+                            x-show="section.body.trim()"
+                            class="mt-2 whitespace-pre-line text-xs leading-8 text-shop-muted sm:text-sm"
+                            x-text="section.body"
+                        ></p>
+                    </div>
+                </div>
+            </template>
+
+            <div
+                x-show="!sections.some(section => section.title.trim() || section.body.trim())"
+                class="py-8 text-center text-xs text-shop-muted"
+            >
+                هنوز محتوایی برای پیش‌نمایش وجود ندارد.
+            </div>
+        </div>
+    </div>
+
+    {{-- Format Hint --}}
+    <div class="flex items-start gap-2 rounded-xl border border-sky-500/15 bg-sky-500/[0.04] p-3.5">
+        <svg class="mt-0.5 h-4 w-4 shrink-0 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5m0-8h.01"/>
+        </svg>
+
+        <div class="text-xs leading-7 text-shop-muted">
+            <p class="font-bold text-shop-text">راهنمای ویرایش</p>
+            <p>
+                هر بخش شامل یک عنوان و متن توضیحات است. ترتیب بخش‌ها با دکمه‌های بالا و پایین قابل تغییر است.
+                محتوای نهایی با فرمت قبلی ذخیره می‌شود و با صفحه فعلی قوانین سازگار است.
+            </p>
+        </div>
+    </div>
+
+    @error('rules_content')
+        <p class="admin-field-error">{{ $message }}</p>
+    @enderror
+</div>
+
+<style>
+    .rules-editor-card {
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .rules-editor-card:focus-within {
+        border-color: var(--shop-primary, #6366f1);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, .07);
+    }
+
+    .rules-editor-action {
+        display: inline-flex;
+        width: 34px;
+        height: 34px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        color: var(--shop-muted, #888);
+        transition: background .2s ease, color .2s ease;
+    }
+
+    .rules-editor-action:hover:not(:disabled) {
+        background: rgba(99, 102, 241, .09);
+        color: var(--shop-primary, #6366f1);
+    }
+
+    .rules-editor-action:disabled {
+        opacity: .3;
+        cursor: not-allowed;
+    }
+
+    .rules-editor-delete:hover:not(:disabled) {
+        background: rgba(239, 68, 68, .09);
+        color: #ef4444;
+    }
+
+    .rules-editor-add {
+        transition: all .2s ease;
+    }
+
+    .rules-editor-preview {
+        background: var(--shop-card, var(--shop-surface, transparent));
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rules-editor-card,
+        .rules-editor-action,
+        .rules-editor-add {
+            transition: none !important;
+        }
+    }
+</style>
+
         </div>
 
         {{-- فروش --}}
