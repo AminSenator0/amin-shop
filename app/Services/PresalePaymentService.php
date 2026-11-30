@@ -30,8 +30,7 @@ class PresalePaymentService
 
             $result = $this->zarinpal->requestPayment($order, $amount);
 
-            $payment->update(['authority' => $result['authority']]);
-                        $order->forceFill(['payment_authority' => $result['authority']])->save();
+                      $payment->update(['authority' => $result['authority']]);
             return $result;
         });
     }
@@ -49,7 +48,6 @@ class PresalePaymentService
             $result = $this->zarinpal->requestPayment($order, $amount);
 
             $payment->update(['authority' => $result['authority']]);
-                       $order->forceFill(['payment_authority' => $result['authority']])->save();
 
             return $result;
         });
@@ -58,14 +56,16 @@ class PresalePaymentService
 
     public function payInstallmentWithWallet(Order $order, int $amount): void
     {
-        $wallet = $order->user->wallet;
+        $this->validateInstallment($order, $amount);
 
-        if (!$wallet || $wallet->balance < $amount) {
-            throw new \RuntimeException('موجودی کیف پول کافی نیست.');
-        }
+        DB::transaction(function () use ($order, $amount) {
+            $order->refresh();
 
-        DB::transaction(function () use ($order, $amount, $wallet) {
-            // اول PresalePayment بسازیم تا ID منحصربفرد داشته باشیم
+            if ($order->presale_status === PresaleStatus::Cancelled->value) {
+                throw new \RuntimeException('این سفارش لغو شده است.');
+            }
+
+            // اول PresalePayment بسازیم تا ID منحصربفرد داشته باشیم (مرجع idempotency کیف پول)
             $payment = PresalePayment::create([
                 'order_id'    => $order->id,
                 'user_id'     => $order->user_id,
@@ -73,32 +73,30 @@ class PresalePaymentService
                 'method'      => 'wallet',
                 'type'        => 'installment',
                 'status'      => 'verified',
+                'paid_at'     => now(),
                 'verified_at' => now(),
             ]);
 
-            $oldBalance = $wallet->balance;
-            $wallet->decrement('balance', $amount);
-            $newBalance = $oldBalance - $amount;
-
-            if (class_exists(\App\Models\WalletTransaction::class)) {
-                \App\Models\WalletTransaction::create([
-                    'wallet_id'      => $wallet->id,
-                    'amount'         => -$amount,
-                    'balance_after'  => $newBalance,
-                    'type'           => 'debit',
-                    'description'    => "پرداخت قسط پیش‌فروش سفارش {$order->order_number}",
-                    'reference_type' => \App\Enums\WalletReferenceType::PresaleRefund->value,
-                    'reference_id'   => $payment->id,  // ← payment ID نه order ID
-                ]);
-            }
+            // برداشت امن از کیف پول: قفل ردیف + کنترل موجودی + دفتر کل + AuditLog
+            // اگر خطا پرتاب شود، کل تراکنش رول‌بک می‌شود و رکورد پرداخت هم ساخته نمی‌شود
+            $wallet = $this->wallet->getOrCreateForUser($order->user);
+            $this->wallet->debit(
+                $wallet,
+                $amount,
+                WalletReferenceType::PresalePayment,
+                $payment->id,
+                "پرداخت قسط پیش‌فروش سفارش {$order->order_number}"
+            );
 
             $order->increment('presale_total_paid', $amount);
             $this->syncOrderPresaleStatus($order);
         });
     }
-
     /**
      * پرداخت با کیف پول (بیعانه یا قسط).
+     */
+    /**
+     * پرداخت از کیف پول (بیعانه یا قسط)
      */
     /**
      * پرداخت از کیف پول (بیعانه یا قسط)
@@ -119,37 +117,28 @@ class PresalePaymentService
                 throw new \RuntimeException('این سفارش لغو شده است.');
             }
 
-            $wallet = $order->user->wallet;
-            if (! $wallet || $wallet->balance < $amount) {
-                throw new \RuntimeException('موجودی کیف پول کافی نیست.');
-            }
+            $typeLabel = $type === 'presale' ? 'بیعانه' : 'قسط';
 
             $payment = PresalePayment::create([
-                'order_id'   => $order->id,
-                'user_id'    => $order->user_id,
-                'amount'     => $amount,
-                'method'     => 'wallet',
-                'type'       => $type,
-                'status'     => 'verified',
-                'paid_at'    => now(),
-                'verified_at'=> now(),
+                'order_id'    => $order->id,
+                'user_id'     => $order->user_id,
+                'amount'      => $amount,
+                'method'      => 'wallet',
+                'type'        => $type,
+                'status'      => 'verified',
+                'paid_at'     => now(),
+                'verified_at' => now(),
             ]);
 
-            // کم کردن از کیف پول
-            $wallet->decrement('balance', $amount);
-
-            // ثبت تراکنش کیف پول
-            if (class_exists(\App\Models\WalletTransaction::class)) {
-            \App\Models\WalletTransaction::create([
-                'wallet_id'      => $wallet->id,
-                'amount'         => -$amount,
-                'balance_after'  => $wallet->balance - $amount,
-                'type'           => 'debit',
-                'description'    => "پرداخت {$type} پیش‌فروش سفارش {$order->order_number}",
-                'reference_type' => \App\Enums\WalletReferenceType::PresaleRefund->value,
-                'reference_id'   => $payment->id,
-            ]);
-            }
+            // برداشت امن از کیف پول: قفل ردیف + کنترل موجودی + دفتر کل + AuditLog
+            $wallet = $this->wallet->getOrCreateForUser($order->user);
+            $this->wallet->debit(
+                $wallet,
+                $amount,
+                WalletReferenceType::PresalePayment,
+                $payment->id,
+                "پرداخت {$typeLabel} پیش‌فروش سفارش {$order->order_number}"
+            );
 
             $order->increment('presale_total_paid', $amount);
             $this->syncOrderPresaleStatus($order);
