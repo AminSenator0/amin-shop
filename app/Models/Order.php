@@ -298,4 +298,33 @@ class Order extends Model
 
         return ! $this->hasOpenReturn();
     }
+        /**
+     * جمع موعود پیش‌فروش: فقط قیمت نهایی کالا + جریمه‌ها.
+     * هزینه ارسال جداگانه و فقط یک‌بار موقع ثبت سفارش پرداخت می‌شود
+     * و هیچ‌وقت وارد محاسبات اقساط/مانده نمی‌شود.
+     */
+    public function presaleTotalDue(): int
+    {
+        return (int) ($this->presale_final_total ?? 0)
+            + (int) ($this->presale_penalties_total ?? 0);
+    }
+
+    /**
+     * مبلغی که واقعاً بابت کالا پرداخت شده (پول پست از آن جدا شده).
+     */
+    public function presaleGoodsPaid(): int
+    {
+        $paid = (int) ($this->presale_total_paid ?? 0);
+        $shipping = (int) ($this->shipping_cost ?? 0);
+
+        return max(0, $paid - min($shipping, $paid));
+    }
+
+    /**
+     * مانده قابل پرداخت برای تسویه (فقط مبلغ کالا).
+     */
+    public function presaleRemaining(): int
+    {
+        return max(0, $this->presaleTotalDue() - $this->presaleGoodsPaid());
+    }
 }
