@@ -10,7 +10,6 @@ use App\Models\SiteVisit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class AnalyticsService
 {
@@ -100,6 +99,42 @@ class AnalyticsService
 
         return Cache::remember($key, now()->addMinutes(5), function () use ($from, $to) {
             return $this->dimensionStats('browser', $from, $to);
+        });
+    }
+
+    /** تعداد کاربرانی که همین حالا آنلاین هستند (آخرین بازدیدشان در چند دقیقه اخیر است) */
+    public function onlineCount(int $minutes = 3): int
+    {
+        return (int) Cache::remember('admin.analytics.online', now()->addSeconds(30), function () use ($minutes) {
+            return SiteVisit::query()
+                ->where('visit_date', today()->toDateString())
+                ->where('last_seen_at', '>=', now()->subMinutes($minutes))
+                ->count();
+        });
+    }
+
+    /** نمودار دایره‌ای: منابع ورود کاربران (گوگل، مستقیم، شبکه‌های اجتماعی و...) */
+    public function sourceStats(Carbon $from, Carbon $to): Collection
+    {
+        $key = "admin.analytics.sources.{$from->toDateString()}.{$to->toDateString()}";
+
+        return Cache::remember($key, now()->addMinutes(5), function () use ($from, $to) {
+            $rows = SiteVisit::query()
+                ->selectRaw('referrer_host, COUNT(*) as value')
+                ->whereBetween('visit_date', [$from->toDateString(), $to->toDateString()])
+                ->groupBy('referrer_host')
+                ->get();
+
+            $grouped = collect();
+
+            foreach ($rows as $row) {
+                $label = $this->classifySource($row->referrer_host);
+                $grouped[$label] = ($grouped[$label] ?? 0) + (int) $row->value;
+            }
+
+            return $grouped->sortDesc()
+                ->map(fn ($value, $label) => ['label' => $label, 'value' => $value])
+                ->values();
         });
     }
 
@@ -220,6 +255,29 @@ class AnalyticsService
                 'label' => $row->label,
                 'value' => (int) $row->value,
             ]);
+    }
+
+    /** دسته‌بندی دامنه referrer به منبع قابل‌فهم */
+    private function classifySource(?string $host): string
+    {
+        if (! $host) {
+            return 'ورود مستقیم';
+        }
+
+        return match (true) {
+            str_contains($host, 'google.')    => 'گوگل',
+            str_contains($host, 'bing.')      => 'بینگ',
+            str_contains($host, 'yahoo.')     => 'یاهو',
+            str_contains($host, 'duckduckgo.') => 'داک‌داک‌گو',
+            str_contains($host, 'instagram.') => 'اینستاگرام',
+            str_contains($host, 't.me'),
+            str_contains($host, 'telegram.')  => 'تلگرام',
+            str_contains($host, 'twitter.'),
+            str_contains($host, 'x.com')      => 'ایکس (توییتر)',
+            str_contains($host, 'facebook.')  => 'فیس‌بوک',
+            str_contains($host, 'linkedin.')  => 'لینکدین',
+            default                           => 'سایت‌های دیگر',
+        };
     }
 
     /**
