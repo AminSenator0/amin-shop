@@ -21,10 +21,10 @@ class PresalePaymentService
     /**
      * درخواست پرداخت بیعانه از طریق زرین‌پال.
      */
-    public function requestZarinpalDeposit(Order $order): array
+    public function requestZarinpalDeposit(Order $order, ?int $amount = null): array
     {
-        $amount = $this->getDepositAmount($order);
-
+        $amount = $amount ?? $this->getDepositAmount($order);
+        
         return DB::transaction(function () use ($order, $amount) {
             $payment = $this->createPaymentRecord($order, $amount, 'zarinpal', 'presale');
 

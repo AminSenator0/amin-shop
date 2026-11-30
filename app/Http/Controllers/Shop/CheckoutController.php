@@ -405,19 +405,48 @@ class CheckoutController extends Controller
         $method = $validated['payment_method'] ?? 'online';
         $service = app(PresalePaymentService::class);
 
-        // کیف پول
-        if (!empty($validated['use_wallet'])) {
-            $service->payWithWallet($order, $order->payable, 'presale');
+         // ─── کیف پول: پرداخت ترکیبی (تا سقف موجودی؛ مابقی با روش انتخابی) ───
+        $walletPart = 0;
+
+        if (! empty($validated['use_wallet']) && $order->payable > 0) {
+            $wallet = Wallet::query()
+                ->where('user_id', auth()->id())
+                ->lockForUpdate()
+                ->first();
+
+            if ($wallet && $wallet->is_active && $wallet->balance > 0) {
+                $walletPart = min($wallet->balance, $order->payable);
+
+                try {
+                    $service->payWithWallet($order, $walletPart, 'presale');
+                    $order->update(['wallet_amount' => $walletPart]);
+                } catch (\Throwable $e) {
+                    // مبلغ کمتر از حداقل مجاز یا خطای دیگر → بدون کیف پول ادامه بده
+                    $walletPart = 0;
+                }
+            }
+        }
+
+        $remaining = $order->payable - $walletPart;
+
+        // کل بیعانه با کیف پول پرداخت شد
+        if ($remaining <= 0) {
             return redirect()->route('user.orders.show', $order)
                 ->with('success', 'پرداخت بیعانه با موفقیت انجام شد.');
         }
 
         if ($method === 'online') {
-            $result = $service->requestZarinpalDeposit($order, $order->payable);
-            return redirect()->away($result['redirect_url']);
+            try {
+                $result = $service->requestZarinpalDeposit($order, $remaining);
+                return redirect()->away($result['redirect_url']);
+            } catch (\RuntimeException $e) {
+                return redirect()->route('user.orders.show', $order)
+                    ->with('error', 'درگاه پرداخت در دسترس نیست؛ سهم پرداخت‌شده با کیف پول ثبت شد. لطفاً از صفحه سفارش ادامه دهید.');
+            }
         }
 
         if ($method === 'c2c') {
+            // create() مبلغ را از gatewayPayable() می‌خواند → سهم کیف پول قبلاً کسر شده
             return redirect()->route('c2c.show', $order);
         }
 
