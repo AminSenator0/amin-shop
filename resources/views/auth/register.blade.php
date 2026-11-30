@@ -63,16 +63,94 @@
                 @error('phone')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
             </div>
 
-            <div>
-                <label for="password" class="auth-label">رمز عبور</label>
-                <input id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="auth-input !ps-4" />
-                
-            </div>
 
-            <div>
-                <label for="password_confirmation" class="auth-label">تکرار رمز عبور</label>
-                <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="auth-input !ps-4" />
-            </div>
+<div>
+    <label for="password" class="auth-label">رمز عبور</label>
+
+    <div class="relative">
+        <input
+            id="password"
+            type="password"
+            name="password"
+            required
+            autocomplete="new-password"
+            placeholder="••••••••"
+            class="auth-input !ps-4 !pe-12"
+        />
+
+        <button
+            type="button"
+            onclick="togglePasswordVisibility('password', this)"
+            class="absolute inset-y-0 left-3 flex items-center text-shop-muted transition-colors hover:text-shop-primary"
+            aria-label="نمایش رمز عبور"
+            aria-pressed="false"
+        >
+            <svg class="password-eye-show h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6 9.75-6 9.75 6 9.75 6-3.75 6-9.75 6-9.75-6-9.75-6z" />
+                <circle cx="12" cy="12" r="2.5" />
+            </svg>
+
+            <svg class="password-eye-hide hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58a2 2 0 002.84 2.84M9.88 5.09A9.83 9.83 0 0112 4.5c6 0 9.75 6 9.75 6a17.6 17.6 0 01-3.08 3.82M6.23 6.23C3.75 7.9 2.25 10.5 2.25 10.5s3.75 6 9.75 6c1.02 0 1.96-.17 2.82-.44" />
+            </svg>
+        </button>
+    </div>
+</div>
+
+<div>
+    <label for="password_confirmation" class="auth-label">تکرار رمز عبور</label>
+
+    <div class="relative">
+        <input
+            id="password_confirmation"
+            type="password"
+            name="password_confirmation"
+            required
+            autocomplete="new-password"
+            placeholder="••••••••"
+            class="auth-input !ps-4 !pe-12"
+        />
+
+        <button
+            type="button"
+            onclick="togglePasswordVisibility('password_confirmation', this)"
+            class="absolute inset-y-0 left-3 flex items-center text-shop-muted transition-colors hover:text-shop-primary"
+            aria-label="نمایش تکرار رمز عبور"
+            aria-pressed="false"
+        >
+            <svg class="password-eye-show h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6 9.75-6 9.75 6 9.75 6-3.75 6-9.75 6-9.75-6-9.75-6z" />
+                <circle cx="12" cy="12" r="2.5" />
+            </svg>
+
+            <svg class="password-eye-hide hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58a2 2 0 002.84 2.84M9.88 5.09A9.83 9.83 0 0112 4.5c6 0 9.75 6 9.75 6a17.6 17.6 0 01-3.08 3.82M6.23 6.23C3.75 7.9 2.25 10.5 2.25 10.5s3.75 6 9.75 6c1.02 0 1.96-.17 2.82-.44" />
+            </svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    function togglePasswordVisibility(inputId, button) {
+        const input = document.getElementById(inputId);
+
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+
+        input.type = isHidden ? 'text' : 'password';
+
+        button.querySelector('.password-eye-show').classList.toggle('hidden', isHidden);
+        button.querySelector('.password-eye-hide').classList.toggle('hidden', !isHidden);
+
+        button.setAttribute('aria-pressed', String(isHidden));
+        button.setAttribute(
+            'aria-label',
+            isHidden ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'
+        );
+    }
+</script>
+
 
  
 <label
