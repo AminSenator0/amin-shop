@@ -217,7 +217,7 @@
                 class="inline-flex items-center gap-1 font-extrabold text-shop-primary underline decoration-teal-300 underline-offset-4 transition-colors hover:text-shop-accent"
                 @click.stop
             >
-                قوانین و مقررات انیبوم
+                قوانین و مقررات آنیبوم
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H18a1.5 1.5 0 011.5 1.5V12m-7.5-6l7.5 7.5M18 13.5V18a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V7.5A1.5 1.5 0 016 6h4.5"/>
                 </svg>
@@ -384,7 +384,7 @@
                 rel="noopener noreferrer"
                 class="font-extrabold text-shop-primary underline decoration-teal-300 underline-offset-4 transition-colors hover:text-shop-accent"
                 @click.stop
-            >قوانین و مقررات انیبوم</a>
+            >قوانین و مقررات آنیبوم</a>
             را خوانده‌ام و با مفاد آن موافقم.
         </span>
     </span>
