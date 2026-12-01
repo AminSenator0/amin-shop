@@ -113,6 +113,10 @@ public function uploadReceipt(Request $request, Order $order): JsonResponse
     // ۵. ذخیره فایل
     $path = $request->file('receipt')->store('c2c-receipts', 'public');
 
+            // حذف فایل رسید قبلی تا استوریège پر نشود
+        if (! empty($c2c->receipt_image) && \Storage::disk('public')->exists($c2c->receipt_image)) {
+            \Storage::disk('public')->delete($c2c->receipt_image);
+        }
     // ۶. به‌روزرسانی رکورد پرداخت
     $c2c->update([
         'receipt_path' => $path,

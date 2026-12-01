@@ -131,7 +131,9 @@ Route::middleware('auth')->group(function () {
     // ========== کارت به کارت ==========
     Route::get('/c2c/{order}', [\App\Http\Controllers\Payment\C2CPaymentController::class, 'show'])->name('c2c.show');
     Route::post('/c2c/check/{order}', [\App\Http\Controllers\Payment\C2CPaymentController::class, 'checkStatus'])->name('c2c.check');
-    Route::post('/c2c/receipt/{order}', [\App\Http\Controllers\Payment\C2CPaymentController::class, 'uploadReceipt'])->name('c2c.receipt');
+   Route::post('/c2c/receipt/{order}', [C2CPaymentController::class, 'uploadReceipt'])
+    ->middleware('throttle:10,1')
+    ->name('c2c.receipt');
     Route::post('/c2c/request-check/{c2cPayment}', [\App\Http\Controllers\Shop\C2CPaymentController::class, 'requestCheck'])->name('c2c.request-check');
     Route::get('/c2c/check-status/{check}', [\App\Http\Controllers\Shop\C2CPaymentController::class, 'checkStatus'])->name('c2c.check-status');
 
