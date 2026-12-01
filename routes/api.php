@@ -72,20 +72,7 @@ Route::middleware(['seller.auth', 'throttle:seller-poll'])->group(function () {
         ]);
 
         if ($request->boolean('found')) {
-            $payment = $check->c2cPayment;
-
-            \DB::transaction(function () use ($payment, $check) {
-                $payment->update([
-                    'status' => 'verified',
-                    'verified_at' => now(),
-                ]);
-
-                $payment->order->update([
-                    'payment_status' => PaymentStatus::Paid,
-                    'status' => OrderStatus::Paid,
-                    'paid_at' => now(),
-                ]);
-            });
+            app(\App\Services\C2CPaymentService::class)->verifyByCheck($check->c2cPayment);
         }
 
         return response()->json(['message' => 'ok']);

@@ -89,4 +89,81 @@ class C2CPaymentService
 
         return $payment;
     }
+
+        /**
+     * تأیید خودکار پرداخت از مسیر بررسی گوشی فروشنده.
+     * دقیقاً همان منطق Admin\C2CPaymentController@verify — با قفل و محافظت در برابر تداخل با ادمین.
+     */
+    public function verifyByCheck(\App\Models\C2CPayment $payment): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($payment) {
+            $locked = C2CPayment::lockForUpdate()->findOrFail($payment->id);
+
+            // اگر ادمین قبلاً تایید یا رد کرده، گوشی حق دخالت ندارد
+            if (! in_array($locked->status, ['pending', 'receipt_uploaded'])) {
+                return;
+            }
+
+            $locked->update([
+                'status'      => 'verified',
+                'verified_at' => now(),
+            ]);
+
+            $order = $locked->order;
+
+            // ─── پیش‌فروش: همان مسیر ادمین ───
+            if ($order->order_type === 'presale') {
+                $pp = \App\Models\PresalePayment::where('order_id', $order->id)
+                    ->where('method', 'c2c')
+                    ->where('status', 'pending')
+                    ->latest()
+                    ->first();
+
+                if ($pp) {
+                    $paymentAmount = $pp->amount;
+                    $pp->update([
+                        'status'      => 'verified',
+                        'verified_at' => now(),
+                    ]);
+                } else {
+                    $paymentAmount = (int) floor($locked->exact_rial / 10);
+                    \App\Models\PresalePayment::create([
+                        'order_id'    => $order->id,
+                        'user_id'     => $order->user_id,
+                        'amount'      => $paymentAmount,
+                        'method'      => 'c2c',
+                        'type'        => 'installment',
+                        'status'      => 'verified',
+                        'verified_at' => now(),
+                    ]);
+                }
+
+                $order->increment('presale_total_paid', $paymentAmount);
+
+                $totalDue = ($order->presale_final_total ?? 0) + ($order->presale_penalties_total ?? 0);
+                if ($totalDue > 0 && $order->presale_total_paid >= $totalDue) {
+                    $order->update([
+                        'presale_status' => \App\Enums\PresaleStatus::Completed->value,
+                        'payment_status' => \App\Enums\PaymentStatus::Paid,
+                        'paid_at'        => now(),
+                    ]);
+                } else {
+                    $order->update([
+                        'presale_status' => \App\Enums\PresaleStatus::PartiallyPaid->value,
+                        'payment_status' => \App\Enums\PaymentStatus::PartiallyPaid,
+                    ]);
+                }
+
+                return;
+            }
+            // ─── پایان پیش‌فروش ───
+
+            // سفارش عادی — رفتار قبلی، بدون تغییر
+            $order->update([
+                'payment_status' => \App\Enums\PaymentStatus::Paid,
+                'status'         => \App\Enums\OrderStatus::Paid,
+                'paid_at'        => now(),
+            ]);
+        });
+    }
 }
