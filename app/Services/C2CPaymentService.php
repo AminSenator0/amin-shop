@@ -66,32 +66,7 @@ class C2CPaymentService
         ]);
     }
 
-    /**
-     * تأیید از طریق اپ موبایل (بر اساس مبلغ واریزی)
-     */
-    public function verifyByAmount(int $amount): ?C2CPayment
-    {
-        $payment = C2CPayment::where('exact_rial', $amount)
-            ->where('status', 'pending')
-            ->where('expires_at', '>', now())
-            ->with('order')
-            ->first();
 
-        if ($payment) {
-            $payment->update([
-                'status'      => 'verified',
-                'verified_at' => now(),
-            ]);
-            
-            // آپدیت وضعیت سفارش اصلی
-            $payment->order->update([
-                'payment_status' => 'paid',
-                'status'         => 'processing' // یا هر وضعیت دلخواه
-            ]);
-        }
-
-        return $payment;
-    }
 
         /**
      * تأیید خودکار پرداخت از مسیر بررسی گوشی فروشنده.

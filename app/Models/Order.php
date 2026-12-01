@@ -104,11 +104,10 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function c2cPayment(): \Illuminate\Database\Eloquent\Relations\HasOne
-    {
-        return $this->hasOne(C2CPayment::class);
-    }
-
+   public function c2cPayment(): \Illuminate\Database\Eloquent\Relations\HasOne
+{
+    return $this->hasOne(C2CPayment::class)->latestOfMany();
+}
     public function returns(): HasMany
     {
         return $this->hasMany(OrderReturn::class);
