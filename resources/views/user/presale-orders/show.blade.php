@@ -174,13 +174,12 @@
 
                 <p class="mt-2 text-lg font-black text-emerald-600">
 
-                    {{ format_price($order->subtotal) }}
-
+                  {{ format_price($paid) }}
                 </p>
 
                 <p class="mt-1 text-xs text-gray-400">
 
-                    شامل بیعانه و اقساط تأییدشده
+                    شامل بیعانه پست و اقساط تأییدشده
 
                 </p>
 
@@ -595,7 +594,7 @@
 
 
 
-                                    {{ $payment->method === 'zarinpal' ? 'زرین‌پال' : ($payment->method === 'wallet' ? 'کیف پول' : 'کارت به کارت') }}
+                                  {{ $payment->method === 'zarinpal' ? 'زرین‌پال' : ($payment->method === 'zibal' ? 'زیبال' : ($payment->method === 'wallet' ? 'کیف پول' : 'کارت به کارت')) }}
 
                                 </p>
 

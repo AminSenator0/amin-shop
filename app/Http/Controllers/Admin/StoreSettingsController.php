@@ -70,6 +70,10 @@ class StoreSettingsController extends Controller
                 'string'
             );
 
+            StoreSetting::set('online_gateway', $validated['online_gateway'] ?? 'zarinpal', 'payment', 'string');
+StoreSetting::set('zibal_merchant_id', trim((string) ($validated['zibal_merchant_id'] ?? '')), 'payment', 'string');
+StoreSetting::set('zibal_sandbox', $request->boolean('zibal_sandbox') ? '1' : '0', 'payment', 'boolean');
+
                         // کارت‌های کارت‌به‌کارت: نرمالایز + ذخیره JSON
             $c2cCards = [];
             foreach (($validated['c2c_cards'] ?? []) as $card) {

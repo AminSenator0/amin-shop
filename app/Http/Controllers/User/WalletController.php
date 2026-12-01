@@ -11,7 +11,8 @@ use App\Http\Controllers\Controller;
 use App\Models\WalletDeposit;
 use App\Services\AuditLogService;
 use App\Services\WalletService;
-use App\Services\ZarinpalService;
+use App\Services\GatewayManager;
+use App\Services\ZibalService;
 use App\Support\StoreSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,10 +26,10 @@ use App\Exceptions\InsufficientFundsException;
 
 class WalletController extends Controller
 {
-    public function __construct(
-        private WalletService $wallets,
-        private ZarinpalService $zarinpal,
-    ) {}
+public function __construct(
+    private WalletService $wallets,
+    private GatewayManager $gateway,
+) {}
 
     /**
      * صفحه‌ی کیف پول: موجودی + تراکنش‌ها + فرم شارژ + شارژهای در انتظار.
@@ -74,27 +75,27 @@ class WalletController extends Controller
         $user   = auth()->user();
         $wallet = $this->wallets->getOrCreateForUser($user);
 
-        if (! $this->zarinpal->isConfigured()) {
-            return back()->with('error', 'درگاه زرین‌پال پیکربندی نشده است.');
-        }
+if (! $this->gateway->isConfigured()) {
+    return back()->with('error', 'درگاه پرداخت آنلاین پیکربندی نشده است.');
+}
 
         $deposit = WalletDeposit::create([
             'user_id'   => $user->id,
             'wallet_id' => $wallet->id,
             'amount'    => (int) $validated['amount'],
-            'gateway'   => WalletGateway::Zarinpal,
+            'gateway' => $this->gateway->walletGateway(),
             'status'    => WalletDepositStatus::Pending,
         ]);
 
         AuditLogService::log(
             LogAction::WALLET_DEPOSIT_CREATED,
             $user->id,
-            ['deposit_id' => $deposit->id, 'amount' => $deposit->amount, 'gateway' => 'zarinpal'],
+           ['deposit_id' => $deposit->id, 'amount' => $deposit->amount, 'gateway' => $this->gateway->active()],
             severity: LogSeverity::INFO,
         );
 
         try {
-            $payment = $this->zarinpal->requestWalletPayment($deposit);
+           $payment = $this->gateway->driver()->requestWalletPayment($deposit);
             $deposit->update(['authority' => $payment['authority']]);
 
             return redirect()->away($payment['redirect_url']);
@@ -122,27 +123,41 @@ class WalletController extends Controller
         // ⚠️ closure — فقط وقتی ساخته می‌شود که واقعاً صدا زده شود
         // (اگر redirect آماده ساخته شود، ->with() در همان لحظه flash می‌شود و
         //  حتی در مسیر موفقیت هم پیام خطا نمایش داده می‌شود)
-        $failedRedirect = function () {
-            return redirect()
-                ->route('wallet.index')
-                ->with('error', 'پرداخت شارژ کیف پول انجام نشد یا توسط کاربر لغو شد.');
-        };
+// ⚠️ closure — فقط وقتی ساخته می‌شود که واقعاً صدا زده شود
+$failedRedirect = function () {
+    return redirect()
+        ->route('wallet.index')
+        ->with('error', 'پرداخت شارژ کیف پول انجام نشد یا توسط کاربر لغو شد.');
+};
 
-        if ($authority === '' || $status === '') {
-            return $failedRedirect();
-        }
+// تشخیص درگاه از روی پارامترهای برگشتی (نه تنظیمات) —
+// اگر کاربر با زرین‌پال رفته باشه و ادمین وسط کار درگاه را عوض کرده باشه،
+// برگشت باید با همان درگاه وریفای شود.
+$driver = $this->gateway->detectFromCallback($request);
 
-        $deposit = WalletDeposit::query()
-            ->where('authority', $authority)
-            ->where('gateway', WalletGateway::Zarinpal)
-            ->first();
+if (! $driver) {
+    return $failedRedirect();
+}
 
-        if (! $deposit) {
-            return $failedRedirect();
-        }
+if ($driver instanceof ZibalService) {
+    // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری
+    $authority = trim((string) $request->query('trackId', ''));
+    $success   = (string) $request->query('success', '') === '1';
+} else {
+    $authority = trim((string) $request->query('Authority', ''));
+    $success   = (string) $request->query('Status', '') === 'OK';
+}
 
+if ($authority === '') {
+    return $failedRedirect();
+}
+
+$deposit = WalletDeposit::query()
+    ->where('authority', $authority)
+    ->where('gateway', $this->gateway->walletGatewayFor($driver))
+    ->first();
         try {
-            $result = DB::transaction(function () use ($deposit, $status, $authority) {
+            $result = DB::transaction(function () use ($deposit, $success, $authority, $driver) {
                 $locked = WalletDeposit::lockForUpdate()->findOrFail($deposit->id);
 
                 if ($locked->status === WalletDepositStatus::Paid) {
@@ -153,7 +168,7 @@ class WalletController extends Controller
                     return ['type' => 'invalid'];
                 }
 
-                if ($status !== 'OK') {
+                if (! $success) {
                     $locked->update(['status' => WalletDepositStatus::Expired]);
 
                     return ['type' => 'failed'];
@@ -161,7 +176,7 @@ class WalletController extends Controller
 
                 // مبلغ فقط از دیتابیس — هرگز از پارامتر درگاه
                 // ⚠️ deposit->amount به تومان است؛ verifyPayment داخلاً به ریال تبدیل می‌کند
-                $verification = $this->zarinpal->verifyPayment($authority, (int) $locked->amount);
+                $verification = $driver->verifyPayment($authority, (int) $locked->amount);
 
                 // credit با reference=deposit_id → idempotent (replays دوم بی‌اثر است)
                 $this->wallets->credit(
@@ -169,7 +184,7 @@ class WalletController extends Controller
                     (int) $locked->amount,
                     WalletReferenceType::ZarinpalDeposit,
                     $locked->id,
-                    'شارژ کیف پول (زرین‌پال)',
+                   'شارژ کیف پول ('.$this->gateway->labelFor($driver).')',
                 );
 
                 $locked->update([

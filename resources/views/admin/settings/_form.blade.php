@@ -677,7 +677,7 @@
             </div>
         </div>
 
-        {{-- پرداخت --}}
+{{-- پرداخت --}}
         <div
             x-show="tab === 'payment'"
             x-cloak
@@ -710,9 +710,31 @@
             <div class="admin-slider-panel-head">
                 <div class="admin-slider-panel-icon"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m3 0h3m-9.75 0H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15a2.25 2.25 0 012.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg></div>
                 <div>
-                    <p class="admin-slider-panel-title">درگاه زرین‌پال</p>
-                    <p class="admin-slider-panel-desc">مرچنت‌کد، دامنهٔ callback و حالت تست/واقعی</p>
+                    <p class="admin-slider-panel-title">درگاه پرداخت آنلاین</p>
+                    <p class="admin-slider-panel-desc">انتخاب درگاه فعال + تنظیمات زرین‌پال و زیبال</p>
                 </div>
+            </div>
+
+            <div>
+                <p class="admin-field-label mb-2">درگاه فعال پرداخت آنلاین</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="admin-slider-active !items-start">
+                        <input type="radio" name="online_gateway" value="zarinpal" @checked(old('online_gateway', $settings['online_gateway'] ?? 'zarinpal') === 'zarinpal')>
+                        <div>
+                            <p class="admin-slider-active-title">زرین‌پال</p>
+                            <p class="admin-slider-active-desc">درگاه فعلی برای شروع پرداخت آنلاین</p>
+                        </div>
+                    </label>
+                    <label class="admin-slider-active !items-start">
+                        <input type="radio" name="online_gateway" value="zibal" @checked(old('online_gateway', $settings['online_gateway'] ?? 'zarinpal') === 'zibal')>
+                        <div>
+                            <p class="admin-slider-active-title">زیبال</p>
+                            <p class="admin-slider-active-desc">درگاه فعلی برای شروع پرداخت آنلاین</p>
+                        </div>
+                    </label>
+                </div>
+                <p class="admin-field-hint mt-2">پرداخت‌های در جریان با همان درگاهی که شروع شده‌اند تایید می‌شوند — حتی اگر وسط کار این گزینه را عوض کنید.</p>
+                @error('online_gateway')<p class="admin-field-error">{{ $message }}</p>@enderror
             </div>
 
             @if(!empty($settings['zarinpal_configured']))
@@ -773,11 +795,11 @@
             </div>
 
             <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-4 space-y-3 text-sm text-sky-950">
-                <p class="font-bold text-sky-900">آدرس Callback فعلی (ارسال به زرین‌پال)</p>
+                <p class="font-bold text-sky-900">آدرس Callback فعلی (مشترک زرین‌پال و زیبال)</p>
                 <code class="block break-all rounded-lg bg-white/80 px-3 py-2 font-mono text-xs text-left text-zinc-800 border border-sky-100" dir="ltr" x-text="callbackUrl">{{ $settings['zarinpal_callback_url'] ?? '' }}</code>
                 <div class="space-y-1 text-xs leading-relaxed text-sky-900/90">
                     <p>
-                        در پنل زرین‌پال، دامنهٔ درگاه را روی این مقدار ست کنید:
+                        در پنل درگاه (زرین‌پال و/یا زیبال)، دامنهٔ درگاه را روی این مقدار ست کنید:
                         <strong class="font-mono" dir="ltr" x-text="domain">{{ $settings['zarinpal_callback_domain'] ?? '' }}</strong>
                     </p>
                     <p>دامنهٔ callback باید دقیقاً با دامنهٔ ثبت‌شده برای ترمینال یکی باشد؛ در غیر این صورت خطای «callback URL domain does not match» می‌گیرید.</p>
@@ -814,6 +836,46 @@
                     <li>در سندباکس هر سه آدرس request / verify / StartPay روی دامنه sandbox هستند.</li>
                     <li>برای حالت واقعی، دامنهٔ بالا را در پنل زرین‌پال ثبت کنید؛ بعداً با تغییر همین فیلد در ادمین، callback هم عوض می‌شود.</li>
                 </ul>
+            </div>
+
+            <p class="admin-field-label !mb-0">تنظیمات زیبال</p>
+
+            <div>
+                <label for="zibal_merchant_id" class="admin-field-label">مرچنت‌کد زیبال</label>
+                <input
+                    type="text"
+                    name="zibal_merchant_id"
+                    id="zibal_merchant_id"
+                    value="{{ old('zibal_merchant_id', $settings['zibal_merchant_id'] ?? '') }}"
+                    class="admin-input w-full font-mono text-sm text-left"
+                    dir="ltr"
+                    maxlength="64"
+                    autocomplete="off"
+                    placeholder="zibal"
+                >
+                <p class="admin-field-hint">از پنل زیبال ← درگاه‌ها. در حالت سندباکس با مقدار <code dir="ltr">zibal</code> کل جریان قابل تست است.</p>
+                @error('zibal_merchant_id')<p class="admin-field-error">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <p class="admin-field-label mb-2">حالت درگاه زیبال</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="admin-slider-active !items-start">
+                        <input type="radio" name="zibal_sandbox" value="1" @checked(old('zibal_sandbox', $settings['zibal_sandbox'] ?? '1') == '1')>
+                        <div>
+                            <p class="admin-slider-active-title">تست (Sandbox)</p>
+                            <p class="admin-slider-active-desc">اتصال با حساب تست رسمی زیبال — بدون پرداخت واقعی</p>
+                        </div>
+                    </label>
+                    <label class="admin-slider-active !items-start">
+                        <input type="radio" name="zibal_sandbox" value="0" @checked(old('zibal_sandbox', $settings['zibal_sandbox'] ?? '1') == '0')>
+                        <div>
+                            <p class="admin-slider-active-title">واقعی (Production)</p>
+                            <p class="admin-slider-active-desc">پرداخت واقعی با مرچنت‌کد درگاه زیبال</p>
+                        </div>
+                    </label>
+                </div>
+                @error('zibal_sandbox')<p class="admin-field-error">{{ $message }}</p>@enderror
             </div>
 
             {{-- ───────────── کارت‌های کارت‌به‌کارت ───────────── --}}

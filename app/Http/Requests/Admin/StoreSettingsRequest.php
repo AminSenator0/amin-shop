@@ -72,6 +72,9 @@ class StoreSettingsRequest extends FormRequest
                     $fail('آدرس دامنهٔ callback معتبر نیست. مثال: https://shop.example.com');
                 }
             }],
+            'online_gateway' => ['nullable', 'string', 'in:zarinpal,zibal'],
+'zibal_merchant_id' => ['nullable', 'string', 'max:64'],
+'zibal_sandbox' => ['sometimes', 'boolean'],
             'sms_driver' => ['nullable', 'string', Rule::in(['log', 'kavenegar', 'melipayamak'])],
             'sms_mode' => ['nullable', 'string', Rule::in(['simple', 'lookup'])],
             'sms_kavenegar_api_key' => ['nullable', 'string', 'max:200'],
@@ -116,6 +119,8 @@ class StoreSettingsRequest extends FormRequest
         return [
             'zarinpal_merchant_id.max' => 'مرچنت‌کد زرین‌پال حداکثر ۳۶ کاراکتر است.',
             'zarinpal_callback_base_url.max' => 'آدرس دامنهٔ callback حداکثر ۲۵۵ کاراکتر است.',
+            'online_gateway.in' => 'درگاه پرداخت انتخاب‌شده معتبر نیست.',
+'zibal_merchant_id.max' => 'مرچنت‌کد زیبال حداکثر ۶۴ کاراکتر است.',
             'sms_template_order_processing.regex' => 'نام الگوی کاوه‌نگار فقط حروف و عدد انگلیسی باشد.',
             'sms_template_order_shipped.regex' => 'نام الگوی کاوه‌نگار فقط حروف و عدد انگلیسی باشد.',
             'sms_template_order_delivered.regex' => 'نام الگوی کاوه‌نگار فقط حروف و عدد انگلیسی باشد.',
@@ -161,6 +166,9 @@ class StoreSettingsRequest extends FormRequest
             'zarinpal_merchant_id' => trim((string) $this->input('zarinpal_merchant_id', '')),
             'zarinpal_sandbox' => $this->boolean('zarinpal_sandbox'),
             'zarinpal_callback_base_url' => trim((string) $this->input('zarinpal_callback_base_url', '')),
+ 'online_gateway' => $this->filled('online_gateway') ? $this->input('online_gateway') : StoreSettings::onlineGateway(),
+'zibal_merchant_id' => trim((string) $this->input('zibal_merchant_id', '')),
+'zibal_sandbox' => $this->boolean('zibal_sandbox'),
             'sms_driver' => $this->filled('sms_driver') ? $this->input('sms_driver') : StoreSettings::smsDriver(),
             'sms_mode' => $this->filled('sms_mode') ? $this->input('sms_mode') : StoreSettings::smsMode(),
             'sms_kavenegar_api_key' => trim((string) $this->input('sms_kavenegar_api_key', '')),

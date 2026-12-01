@@ -19,11 +19,10 @@ class PresaleExtraShippingService
      */
     public const PENDING_TTL_MINUTES = 60;
 
-    public function __construct(
-        private WalletService $wallets,
-        private ZarinpalService $zarinpal,
-    ) {}
-
+public function __construct(
+    private WalletService $wallets,
+    private GatewayManager $gateway,
+) {}
     /**
      * آیتم‌های آماده ارسال: وضعیت چاپ «آماده عرضه» + بدون پست اضافی فعال قبلی.
      *
@@ -147,9 +146,14 @@ class PresaleExtraShippingService
         $method = $this->resolveMethod($shippingMethodId);
         $amount = $this->quote($method, $selection['items_count']);
 
-        if ($this->zarinpal->amountInRials($amount) < 10000) {
-            throw new \RuntimeException('مبلغ پست اضافی برای پرداخت آنلاین کمتر از حد مجاز درگاه است؛ لطفاً با کیف پول پرداخت کنید.');
-        }
+$driver = $this->gateway->driver();
+
+// حداقل مبلغ هر درگاه طبق مستندات: زیبال ۱٬۰۰۰ ریال / زرین‌پال ۱۰٬۰۰۰ ریال
+$minRials = $driver instanceof ZibalService ? 1000 : 10000;
+
+if ($driver->amountInRials($amount) < $minRials) {
+    throw new \RuntimeException('مبلغ پست اضافی برای پرداخت آنلاین کمتر از حد مجاز درگاه است؛ لطفاً با کیف پول پرداخت کنید.');
+}
 
         $extraShipping = PresaleExtraShipping::create([
             'order_id' => $order->id,
@@ -159,11 +163,11 @@ class PresaleExtraShippingService
             'items' => $selection['items'],
             'items_count' => $selection['items_count'],
             'amount' => $amount,
-            'method' => 'zarinpal',
+            'method' => $this->gateway->active(),
             'status' => PresaleExtraShipping::STATUS_PENDING,
         ]);
 
-        $payment = $this->zarinpal->requestPayment($order, $amount);
+        $payment = $driver->requestPayment($order, $amount);
 
         $extraShipping->update(['authority' => $payment['authority']]);
 
@@ -184,7 +188,9 @@ class PresaleExtraShippingService
             return false;
         }
 
-        $verify = $this->zarinpal->verifyPayment((string) $extraShipping->authority, (int) $extraShipping->amount);
+       // ستون method رکورد، درگاه واقعی پرداخت را دارد
+$verify = $this->gateway->driverFor($extraShipping->method)
+    ->verifyPayment((string) $extraShipping->authority, (int) $extraShipping->amount);
 
         $extraShipping->update([
             'status' => PresaleExtraShipping::STATUS_PAID,

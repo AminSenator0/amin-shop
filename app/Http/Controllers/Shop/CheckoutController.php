@@ -20,7 +20,7 @@ use App\Services\CartService;
 use App\Services\CouponService;
 use App\Services\OrderService;
 use App\Services\PresalePaymentService;
-use App\Services\ZarinpalService;
+use App\Services\GatewayManager;
 use App\Services\C2CPaymentService;
 use App\Services\WalletService;
 use App\Support\StoreSettings;
@@ -31,7 +31,7 @@ class CheckoutController extends Controller
     public function __construct(
         private CartService $cart,
         private CouponService $coupons,
-        private ZarinpalService $zarinpal,
+       private GatewayManager $gateway,
         private OrderService $orders,
         private C2CPaymentService $c2c,
         private WalletService $wallets,
@@ -290,7 +290,7 @@ class CheckoutController extends Controller
         if ($order->payment_method === 'c2c') {
             return redirect()->route('c2c.show', $order)->with('success', 'سفارش ثبت شد. لطفاً پرداخت کارت به کارت را انجام دهید.');
         }
-
+\Illuminate\Support\Facades\Log::info('TRACE store-end', ['order' => $order->order_number]);
         return redirect()->route('checkout.payment', $order)->with('success', 'سفارش ثبت شد. لطفاً پرداخت را انجام دهید.');
     }
 
@@ -446,10 +446,10 @@ class CheckoutController extends Controller
                 $walletPart = min($wallet->balance, $order->payable);
 
                 try {
-                    $service->payWithWallet($order, $walletPart, 'presale');
+                   $service->payWithWallet($order, $walletPart, 'presale', false);
                     $order->update(['wallet_amount' => $walletPart]);
                 } catch (\Throwable $e) {
-                    // مبلغ کمتر از حداقل مجاز یا خطای دیگر → بدون کیف پول ادامه بده
+                       \Illuminate\Support\Facades\Log::warning('storePresale: wallet part failed for order '.$order->order_number.': '.$e->getMessage());
                     $walletPart = 0;
                 }
             }
@@ -484,6 +484,7 @@ class CheckoutController extends Controller
 
     public function payment(Order $order)
     {
+        \Illuminate\Support\Facades\Log::info('TRACE payment-enter', ['order' => $order->order_number, 'status' => $order->payment_status->value ?? null, 'authority' => $order->payment_authority]);
         if ($order->user_id !== auth()->id()) {
             abort(403);
         }
@@ -506,11 +507,11 @@ class CheckoutController extends Controller
                 ->with('error', 'این سفارش قابل پرداخت نیست.');
         }
 
-        if (! $this->zarinpal->isConfigured()) {
-            return redirect()
-                ->route('user.orders.show', $order)
-                ->with('error', 'درگاه زرین‌پال پیکربندی نشده است.');
-        }
+if (! $this->gateway->isConfigured()) {
+    return redirect()
+        ->route('user.orders.show', $order)
+        ->with('error', 'درگاه پرداخت آنلاین پیکربندی نشده است.');
+}
 
         try {
             if ($order->payment_status === PaymentStatus::Failed) {
@@ -518,11 +519,13 @@ class CheckoutController extends Controller
                 $order->refresh();
             }
 
-            $payment = $this->zarinpal->requestPayment($order);
+           $payment = $this->gateway->driver()->requestPayment($order);
             $order->update(['payment_authority' => $payment['authority']]);
+            \Illuminate\Support\Facades\Log::info('TRACE gateway-ok', ['url' => $payment['redirect_url']]);
 
             return redirect()->away($payment['redirect_url']);
         } catch (\RuntimeException $e) {
+             \Illuminate\Support\Facades\Log::warning('Gateway request failed for order '.$order->order_number.': '.$e->getMessage());
             $this->orders->markPaymentFailed($order->fresh(), $e->getMessage());
             $this->cart->restoreFromOrder($order->fresh());
 

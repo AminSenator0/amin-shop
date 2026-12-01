@@ -11,27 +11,38 @@ use App\Models\PresalePayment;
 use App\Services\CartService;
 use App\Services\OrderService;
 use App\Services\PresalePaymentService;
-use App\Services\ZarinpalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
+use App\Services\GatewayManager;
+use App\Services\ZibalService;
 class PaymentController extends Controller
 {
-    public function __construct(
-        private ZarinpalService $zarinpal,
-        private OrderService $orders,
-        private CartService $cart,
-    ) {}
+public function __construct(
+   
+    private GatewayManager $gateway,
+    private OrderService $orders,
+    private CartService $cart,
+) {}
 
     /**
      * مدیریت Callback زرین‌پال (هم عادی و هم پیش‌فروش).
      */
     public function callback(Request $request)
     {
-        $authority = trim((string) $request->query('Authority', ''));
-        $status = (string) $request->query('Status', '');
+// تشخیص درگاه از روی پارامترهای برگشتی (نه تنظیمات) — اگر کاربر با زرین‌پال
+// رفته باشه و ادمین وسط کار درگاه را عوض کرده باشه، برگشت باید با همان درگاه وریفای شود.
+$driver = $this->gateway->detectFromCallback($request);
 
-        if ($authority === '' || $status !== 'OK') {
+if ($driver instanceof \App\Services\ZibalService) {
+    // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری
+    $authority = trim((string) $request->query('trackId', ''));
+    $success = (string) $request->query('success', '') === '1';
+} else {
+    $authority = trim((string) $request->query('Authority', ''));
+    $success = (string) $request->query('Status', '') === 'OK';
+}
+
+if ($authority === '' || ! $success) {
             if ($authority !== '') {
                 $this->handleUnsuccessfulPayment($authority, 'پرداخت لغو شد یا ناموفق بود.');
             }
@@ -39,9 +50,9 @@ class PaymentController extends Controller
             return $this->paymentErrorRedirect('پرداخت لغو شد یا ناموفق بود.');
         }
 
-        if (! $this->zarinpal->isConfigured()) {
-            return redirect()->route('home')->with('error', 'درگاه پرداخت پیکربندی نشده است.');
-        }
+ if (! $driver->isConfigured()) {
+    return redirect()->route('home')->with('error', 'درگاه پرداخت پیکربندی نشده است.');
+}
 
         // ─── بررسی پیش‌فروش اول ─────────────────────────────
         $presalePayment = PresalePayment::where('authority', $authority)->lockForUpdate()->first();
@@ -62,7 +73,8 @@ class PaymentController extends Controller
         $alreadyPaid = false;
 
         try {
-            $order = DB::transaction(function () use ($authority, &$alreadyPaid) {
+            $order = DB::transaction(function () use ($authority, $driver, &$alreadyPaid) {
+
                 $order = Order::query()
                     ->where('payment_authority', $authority)
                     ->lockForUpdate()
@@ -86,7 +98,7 @@ class PaymentController extends Controller
                     throw new \RuntimeException('وضعیت این سفارش برای تایید پرداخت معتبر نیست.');
                 }
 
-               $verifyResult = $this->zarinpal->verifyPayment($order->payment_authority, $order->total);
+              $verifyResult = $driver->verifyPayment($order->payment_authority, (int) $order->gatewayPayable());
 
                 $order->update([
                     'payment_status' => PaymentStatus::Paid,
@@ -144,7 +156,8 @@ class PaymentController extends Controller
 
                 // ⚠️ همیشه با authority خودِ PresalePayment وریفای شود،
                 // نه payment_authority سفارش (که ممکن است با درخواست‌های بعدی بازنویسی شده باشد)
-                $verifyResult = $this->zarinpal->verifyPayment($presalePayment->authority, $presalePayment->amount);
+                $verifyResult = $this->gateway->driverFor($presalePayment->method)
+    ->verifyPayment($presalePayment->authority, $presalePayment->amount);
 
                 $presalePayment->update([
                     'status' => 'verified',

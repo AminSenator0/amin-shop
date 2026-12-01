@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Storage;
 
 class PresalePaymentService
 {
-    public function __construct(
-        private ZarinpalService $zarinpal,
-        private WalletService $wallet,
-    ) {}
+public function __construct(
+    private GatewayManager $gateway,
+    private WalletService $wallet,
+) {}
 
     /**
      * درخواست پرداخت بیعانه از طریق زرین‌پال.
@@ -26,9 +26,12 @@ class PresalePaymentService
         $amount = $amount ?? $this->getDepositAmount($order);
 
         return DB::transaction(function () use ($order, $amount) {
-            $payment = $this->createPaymentRecord($order, $amount, 'zarinpal', 'presale');
+            $payment = $this->createPaymentRecord($order, $amount, $this->gateway->active(), 'presale');
 
-            $result = $this->zarinpal->requestPayment($order, $amount);
+
+
+          $result = $this->gateway->driver()->requestPayment($order, $amount);
+
 
                       $payment->update(['authority' => $result['authority']]);
             return $result;
@@ -43,9 +46,10 @@ class PresalePaymentService
         $this->validateInstallment($order, $amount);
 
         return DB::transaction(function () use ($order, $amount) {
-            $payment = $this->createPaymentRecord($order, $amount, 'zarinpal', 'installment');
+            $payment = $this->createPaymentRecord($order, $amount, $this->gateway->active(), 'installment');
 
-            $result = $this->zarinpal->requestPayment($order, $amount);
+            $result = $this->gateway->driver()->requestPayment($order, $amount);
+
 
             $payment->update(['authority' => $result['authority']]);
 
@@ -101,11 +105,17 @@ class PresalePaymentService
     /**
      * پرداخت از کیف پول (بیعانه یا قسط)
      */
-    public function payWithWallet(Order $order, int $amount, string $type = 'installment'): PresalePayment
-    {
-        if ($amount < 100000) {
-            throw new \RuntimeException('حداقل مبلغ پرداخت ۱۰۰,۰۰۰ تومان است.');
-        }
+public function payWithWallet(Order $order, int $amount, string $type = 'installment', bool $enforceMinAmount = true): PresalePayment
+{
+    // حداقل مبلغ فقط برای پرداخت‌های مستقل معنا دارد؛ سهم ترکیبی از هر مبلغی قابل استفاده است
+    if ($enforceMinAmount && $amount < 100000) {
+        throw new \RuntimeException('حداقل مبلغ پرداخت ۱۰۰,۰۰۰ تومان است.');
+    }
+
+    if ($amount < 1) {
+        throw new \RuntimeException('مبلغ پرداخت نامعتبر است.');
+    }
+   
 
         return DB::transaction(function () use ($order, $amount, $type) {
             $order->refresh();
@@ -180,7 +190,8 @@ class PresalePaymentService
             return $payment;
         }
 
-        $result = $this->zarinpal->verifyPayment($authority, $amountToman);
+        $result = $this->gateway->driverFor($payment->method)
+    ->verifyPayment($authority, $amountToman);
 
         $this->verifyPayment($payment, $amountToman, $result['ref_id'] ?? null);
 

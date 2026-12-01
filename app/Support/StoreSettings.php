@@ -78,6 +78,10 @@ class StoreSettings
         'zarinpal_sandbox' => '1',
         // پایهٔ URL برای callback (خالی = APP_URL)
         'zarinpal_callback_base_url' => '',
+        // درگاه پرداخت آنلاین (سوییچ بین زرین‌پال و زیبال)
+'online_gateway' => 'zarinpal',
+'zibal_merchant_id' => '',
+'zibal_sandbox' => '1',
                 // کارت‌های کارت‌به‌کارت (JSON — لیست کارت‌های فروشنده)
         'c2c_cards' => '[]',
         // پیامک کاوه‌نگار
@@ -295,6 +299,30 @@ class StoreSettings
         return self::zarinpalMerchantId() !== '';
     }
 
+
+    /** درگاه فعال پرداخت آنلاین: zarinpal | zibal */
+public static function onlineGateway(): string
+{
+    $row = trim((string) (StoreSetting::query()->where('key', 'online_gateway')->value('value') ?? ''));
+
+    return $row === 'zibal' ? 'zibal' : 'zarinpal';
+}
+
+public static function zibalMerchantId(): string
+{
+    return trim((string) (StoreSetting::query()->where('key', 'zibal_merchant_id')->value('value') ?? ''));
+}
+
+public static function zibalSandbox(): bool
+{
+    $row = StoreSetting::query()->where('key', 'zibal_sandbox')->value('value');
+
+    if ($row !== null) {
+        return filter_var($row, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    return true; // هم‌راستا با پیش‌فرض zarinpal_sandbox
+}
     /**
      * پایهٔ دامنهٔ callback (بدون اسلش پایانی).
      * اگر در پنل خالی باشد، از APP_URL استفاده می‌شود.
@@ -926,6 +954,9 @@ class StoreSettings
         $settings['zarinpal_merchant_id'] = self::zarinpalMerchantId();
         $settings['zarinpal_sandbox'] = self::zarinpalSandbox() ? '1' : '0';
         $settings['zarinpal_configured'] = self::zarinpalIsConfigured();
+        $settings['online_gateway'] = self::onlineGateway();
+$settings['zibal_merchant_id'] = self::zibalMerchantId();
+$settings['zibal_sandbox'] = self::zibalSandbox() ? '1' : '0';
         $storedCallbackBase = trim((string) (StoreSetting::query()->where('key', 'zarinpal_callback_base_url')->value('value') ?? ''));
         $settings['zarinpal_callback_base_url'] = $storedCallbackBase;
         $settings['zarinpal_callback_url'] = self::zarinpalCallbackUrl();

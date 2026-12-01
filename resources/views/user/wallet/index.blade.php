@@ -188,7 +188,7 @@
                             </span>
 
                             <span class="min-w-0 flex-1">
-                                <span class="block text-sm font-bold text-gray-800">زرین‌پال</span>
+                                <span class="block text-sm font-bold text-gray-800">درگاه </span>
                                 <span class="mt-1 block text-xs leading-5 text-gray-400">پرداخت آنلاین و شارژ آنی</span>
                             </span>
                         </button>
