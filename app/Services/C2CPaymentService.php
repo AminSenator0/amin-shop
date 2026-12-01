@@ -61,7 +61,7 @@ class C2CPaymentService
         return \App\Models\C2CPayment::create([
             'order_id'     => $order->id,
             'exact_rial'   => $exactRial,
-            'expires_at'   => now()->addHours(24),
+            'expires_at'   => now()->addMinutes(15),
             'status'       => 'pending',
         ]);
     }

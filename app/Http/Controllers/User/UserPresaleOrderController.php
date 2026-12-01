@@ -151,8 +151,16 @@ return redirect()->route('c2c.show', $order);
             }
             return redirect()->away($result['redirect_url']);
         }
-        // کارت به کارت
+              // کارت به کارت
         if ($method === 'c2c') {
+            \App\Models\PresalePayment::create([
+                'order_id' => $order->id,
+                'user_id'  => $order->user_id,
+                'amount'   => $order->payable,
+                'method'   => 'c2c',
+                'type'     => 'deposit',
+                'status'   => 'pending',
+            ]);
             session()->put('presale_installment_amount', $order->payable);
             return redirect()->route('c2c.show', $order);
         }
