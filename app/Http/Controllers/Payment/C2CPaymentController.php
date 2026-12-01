@@ -46,6 +46,10 @@ class C2CPaymentController extends Controller
      */
     public function checkStatus(Order $order): JsonResponse
     {
+                if ((int) $order->user_id !== (int) auth()->id()) {
+            abort(403);
+        }
+
         $c2c = $order->c2cPayment;
 
         if (!$c2c) {

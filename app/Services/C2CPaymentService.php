@@ -41,8 +41,11 @@ class C2CPaymentService
         public function createForInstallment(Order $order, int $amountToman): \App\Models\C2CPayment
     {
         // پاک کردن C2C قبلی (برای deposit)
-        if ($order->c2cPayment) {
-            $order->c2cPayment->delete();
+         if ($order->c2cPayment) {
+            // فقط رکوردهای قابل‌بازگشت پاک می‌شوند؛ رسید آپلودشده یا تاییدشده حفظ می‌ماند
+            if (in_array($order->c2cPayment->status, ['pending', 'expired'])) {
+                $order->c2cPayment->delete();
+            }
         }
 
         $rialBase = $amountToman * 10;
