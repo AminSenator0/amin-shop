@@ -5,8 +5,8 @@
 
 @section('content')
 @php
-    $ruleSections = json_decode($store['rulesContent'] ?? '[]', true);
-    if (!is_array($ruleSections)) { $ruleSections = []; }
+    $ruleSections = preg_split('/\n\s*\n/', trim($store['rulesContent'] ?? '')) ?: [];
+    $ruleSections = array_values(array_filter($ruleSections, fn ($section) => trim($section) !== ''));
 @endphp
 
 <div class="rules-page mx-auto w-full max-w-4xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
@@ -75,8 +75,9 @@
             <div class="divide-y divide-shop-border/60 px-5 sm:px-8">
                 @foreach($ruleSections as $index => $section)
                     @php
-                        $heading = trim((string) ($section['title'] ?? ''));
-                        $body = trim((string) ($section['body'] ?? ''));
+                        $lines = preg_split('/\R/', trim($section), 2);
+                        $heading = trim($lines[0] ?? '');
+                        $body = trim($lines[1] ?? '');
                     @endphp
 
                     <article class="rules-item group py-6 sm:py-7">
