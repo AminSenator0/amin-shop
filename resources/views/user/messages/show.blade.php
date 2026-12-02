@@ -306,7 +306,7 @@ function tgUserChat() {
      @dragover.prevent="dragOver = true"
      @dragleave.prevent="if (!$event.relatedTarget || !$el.contains($event.relatedTarget)) dragOver = false"
      @drop.prevent="drop($event)"
-     x-init="$nextTick(() => { const c = $refs.chat; c.scrollTop = c.scrollHeight; })">
+         x-init="$nextTick(() => { const c = $refs.chat; c.scrollTop = c.scrollHeight; startPolling(); })">
 
     <section class="tg-main">
         <div class="tg-wall"></div>
