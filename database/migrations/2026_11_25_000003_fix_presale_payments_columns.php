@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,21 +9,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('presale_payments', function (Blueprint $table) {
-            // drop ستون قدیمی (Laravel خودش FK رو هم handle می‌کنه)
-            if (Schema::hasColumn('presale_payments', 'presale_order_id')) {
-                $table->dropColumn('presale_order_id');
-            }
-
-            // اضافه کردن order_id اگه نیست
-            if (!Schema::hasColumn('presale_payments', 'order_id')) {
-                $table->foreignId('order_id')->constrained('orders');
-            }
-        });
+        // Keep the existing PresaleOrder relationship.
+        // Add the new orders relationship only if the column is missing.
+        if (! Schema::hasColumn('presale_payments', 'order_id')) {
+            Schema::table('presale_payments', function (Blueprint $table) {
+                $table->foreignId('order_id')
+                    ->nullable()
+                    ->constrained('orders')
+                    ->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
-        //
+        // Intentionally empty to avoid deleting payment structure or data.
     }
 };
