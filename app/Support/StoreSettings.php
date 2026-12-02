@@ -32,6 +32,7 @@ class StoreSettings
         'free_shipping_threshold' => '500000',
         'promo_banner_title' => 'ارسال رایگان برای سفارش‌های بالای {threshold}',
         'promo_banner_text' => 'همین حالا خرید کنید و از تخفیف‌های فصلی بهره‌مند شوید.',
+        'promo_banner_enabled' => '1',
         'auto_approve_reviews' => '0',
         'newsletter_enabled' => '1',
         'whatsapp_float_enabled' => '1',
