@@ -227,6 +227,13 @@ function tgChat(init) {
         accent: 'blue', dark: false, info: false, theme: false, emoji: false,
         file: null, preview: null, fileSize: '', error: '', dragOver: false, lb: null, toast: '', showDown: false,
         replyTo: null, sending: false, full: false,
+
+        lastId: init.lastId ?? 0,
+        lastDate: init.lastDate,
+        pollUrl: init.pollUrl,
+        inLabel: init.inLabel || 'کاربر',
+        pollTimer: null,
+
         emojis: ['😀','😊','😍','🙏','👍','👌','🎉','❤️','😅','🤝','✅','⭐','🔥','💬','📞','📦','🚚','💳','⏳','😉','🙂','😔','⚠️','✨'],
         init() {
             this.accent = ls('tg.accent') || 'blue';
@@ -235,6 +242,7 @@ function tgChat(init) {
                 ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
                 : saved === '1';
             this.$nextTick(() => { const c = this.$refs.chat; c.style.scrollBehavior = 'auto'; c.scrollTop = c.scrollHeight; c.style.scrollBehavior = ''; this.resize(); });
+            this.startPolling();
         },
         setAccent(a) { this.accent = a; ls('tg.accent', a); },
         toggleDark() { this.dark = !this.dark; ls('tg.dark', this.dark ? '1' : '0'); },
@@ -265,7 +273,6 @@ function tgChat(init) {
         clear(keep) { this.file = null; this.preview = null; this.$refs.file.value = ''; if (!keep) this.error = ''; },
         fmt(b) { const s = ['بایت', 'کیلوبایت', 'مگابایت'], i = b ? Math.min(2, Math.floor(Math.log(b) / Math.log(1024))) : 0; return parseFloat((b / Math.pow(1024, i)).toFixed(1)).toLocaleString('fa-IR') + ' ' + s[i]; },
 
-        // ─── ارسال بدون ریلود (AJAX) ───
         async submitForm(e) {
             if (e) e.preventDefault();
             if (!this.canSend || this.sending) return;
@@ -319,6 +326,53 @@ function tgChat(init) {
             row.innerHTML = `<div class="bub"><div class="au">پشتیبانی</div>${m.channel ? `<div class="chan">${this.esc(m.channel)}</div>` : ''}${quote}${attach}${m.body ? `<div class="txt">${this.esc(m.body)}<span class="spc"></span></div>` : ''}<span class="meta">${m.at}<svg viewBox="0 0 18 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5.8l3.6 3.6L11.5 1.6M7 8.4l.9 1 7.6-8.6"/></svg></span></div>`;
             col.appendChild(row);
             this.$nextTick(() => { const c = this.$refs.chat; c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' }); });
+        },
+
+        /* ─── دریافت زنده پیام‌های کاربر (بدون ریلود) ─── */
+        startPolling() {
+            if (this.pollTimer || !this.pollUrl) return;
+            this.poll();
+            this.pollTimer = setInterval(() => this.poll(), 4000);
+        },
+        async poll() {
+            if (document.hidden || this.sending) return;
+            try {
+                const r = await fetch(this.pollUrl + '?after_id=' + this.lastId, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (r.status === 401 || r.status === 419) { clearInterval(this.pollTimer); this.pollTimer = null; return; }
+                if (!r.ok) return;
+                const data = await r.json();
+                if (data.closed) { location.reload(); return; }
+                for (const m of data.messages) {
+                    this.appendIncoming(m);
+                    this.lastId = Math.max(this.lastId, m.id);
+                }
+            } catch (e) {}
+        },
+        appendIncoming(m) {
+            const col = this.$refs.chat.querySelector('.tg-col');
+            if (!col) return;
+            if (m.date !== this.lastDate) {
+                this.lastDate = m.date;
+                const d = document.createElement('div');
+                d.className = 'day';
+                d.textContent = m.day_label;
+                col.appendChild(d);
+            }
+            let attach = '';
+            if (m.attachment_url) {
+                attach = m.is_image
+                    ? `<a href="${m.attachment_url}" target="_blank" rel="noopener" class="img"><img src="${m.attachment_url}" alt="پیوست"></a>`
+                    : `<a href="${m.attachment_url}" target="_blank" rel="noopener" class="file"><span class="ic"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.63a3.38 3.38 0 00-3.38-3.37h-1.5A1.13 1.13 0 0113.5 7.13v-1.5a3.38 3.38 0 00-3.38-3.38H8.25m2.25 0H5.63c-.62 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 00-9-9z"/></svg></span><span class="min-w-0"><span class="nm block">${this.esc(m.attachment_name || 'پیوست')}</span></span></a>`;
+            }
+            let quote = '';
+            if (m.reply_to) {
+                quote = `<div class="quote"><b>${this.esc(m.reply_to.sender || '')}</b><span>${this.esc((m.reply_to.body || 'پیوست').slice(0, 90))}</span></div>`;
+            }
+            const row = document.createElement('div');
+            row.className = 'row in f l';
+            row.innerHTML = `<div class="bub"><div class="au">${this.esc(this.inLabel)}</div>${quote}${attach}${m.body ? `<div class="txt">${this.esc(m.body)}<span class="spc"></span></div>` : ''}<span class="meta">${m.time}</span></div>`;
+            col.appendChild(row);
+            this.$nextTick(() => { if (!this.showDown) this.$refs.chat.scrollTo({ top: this.$refs.chat.scrollHeight, behavior: 'smooth' }); });
         }
     };
 }
@@ -326,7 +380,7 @@ function tgChat(init) {
 
 <div class="tg" style="--c1:{{ $c1 }};--c2:{{ $c2 }}"
      :class="{ dark, fullscreen: full }" :data-accent="accent"
-     x-data="tgChat({ channel: @js($selectedChannel), labels: @js($channelLabels), sms: @js($smsValues), body: @js(old('body', '')) })"
+          x-data="tgChat({ channel: @js($selectedChannel), labels: @js($channelLabels), sms: @js($smsValues), body: @js(old('body', '')), lastId: @js($message->replies->max('id') ?? 0), lastDate: @js(optional($items->last())['at']?->toDateString() ?? now()->toDateString()), pollUrl: @js(route('admin.messages.poll', $message)), inLabel: @js($message->name) })"
      @keydown.escape.window="lb = null; emoji = false; theme = false; replyTo = null; if (full) toggleFull()"
      @dragover.prevent="dragOver = true"
      @dragleave.prevent="if (!$event.relatedTarget || !$el.contains($event.relatedTarget)) dragOver = false"
