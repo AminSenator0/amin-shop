@@ -90,8 +90,9 @@ class MessageController extends Controller
         }
     
         ContactMessageReply::create($data);
-    
+
         // به ادمین نشون بده که پاسخ جدید داره
+        $message->markAsUnread();
         $message->update(['has_unread_reply_for_user' => false]);
     
         return redirect()
