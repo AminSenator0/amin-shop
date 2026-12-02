@@ -5,7 +5,7 @@ services:
     container_name: amin-shop-app
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"
     env_file:
       - .env
     depends_on:
@@ -48,7 +48,7 @@ services:
     image: redis:7-alpine
     container_name: amin-shop-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
     volumes:
       - redis_data:/data
     healthcheck:
