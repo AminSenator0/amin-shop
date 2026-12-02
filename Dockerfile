@@ -37,6 +37,8 @@ COPY --from=frontend /app/public/build ./public/build
 COPY docker/php-fpm/www.conf /usr/local/etc/php-fpm.d/zz-shop.conf
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
 COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 
 RUN composer dump-autoload --optimize \
@@ -46,5 +48,7 @@ RUN composer dump-autoload --optimize \
     && mkdir -p /var/log/supervisor
 
 EXPOSE 80
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
