@@ -30,12 +30,11 @@ else
     php artisan storage:link
 fi
 
-echo "Running database migrations..."
-php artisan migrate --force
-
 echo "Building Laravel caches..."
+
 php artisan config:cache
 php artisan view:cache
 
 echo "Starting application..."
+
 exec "$@"
