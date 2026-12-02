@@ -3,17 +3,7 @@
 @section('title', ($store['tagline'] ? $store['name'] . ' | ' . $store['tagline'] : $store['name']))
 
 @push('head')
-<style>
-/* ─── اسلایدر هیرو: انیمیشن Ken Burns ─── */
-.hero-banner-img.is-active {
-    animation: hero-kenburns 6.5s ease-out both;
-    will-change: transform;
-}
-@keyframes hero-kenburns {
-    0%   { transform: scale(1.02); }
-    100% { transform: scale(1.14); }
-}
-</style>
+
 @endpush
 
 
