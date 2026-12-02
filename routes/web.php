@@ -176,6 +176,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/messages', [UserMessageController::class, 'store'])->middleware('throttle:contact')->name('messages.store');
         Route::get('/messages/{message}', [UserMessageController::class, 'show'])->name('messages.show');
         Route::post('/messages/{message}/reply', [UserMessageController::class, 'reply'])->name('messages.reply');
+                Route::get('/messages/{message}/poll', [UserMessageController::class, 'poll'])->name('messages.poll');
 
        
     });
@@ -293,8 +294,8 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
     Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
     Route::patch('messages/mark-all-read', [ContactMessageController::class, 'markAllRead'])->name('messages.mark-all-read');
     Route::get('messages/{message}', [ContactMessageController::class, 'show'])->name('messages.show');
-    Route::get('messages/{message}/poll', [UserMessageController::class, 'poll'])->name('messages.poll');
     Route::post('messages/{message}/reply', [ContactMessageController::class, 'reply'])->name('messages.reply');
+           Route::get('messages/{message}/poll', [ContactMessageController::class, 'poll'])->name('messages.poll');
     Route::patch('messages/{message}/unread', [ContactMessageController::class, 'markUnread'])->name('messages.unread');
     Route::delete('messages/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
     Route::patch('messages/{message}/close', [ContactMessageController::class, 'close'])->name('messages.close');
