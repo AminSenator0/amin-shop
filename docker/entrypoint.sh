@@ -1,3 +1,4 @@
+
 #!/bin/bash
 set -e
 
@@ -15,8 +16,19 @@ mkdir -p \
 
 chown -R www-data:www-data storage bootstrap/cache
 
-echo "Creating storage symlink..."
-php artisan storage:link || true
+echo "Checking storage symlink..."
+
+if [ -L public/storage ]; then
+    if [ "$(readlink -f public/storage)" != "$(readlink -f storage/app/public)" ]; then
+        echo "ERROR: public/storage points to the wrong location."
+        exit 1
+    fi
+elif [ -e public/storage ]; then
+    echo "ERROR: public/storage exists but is not a symlink."
+    exit 1
+else
+    php artisan storage:link
+fi
 
 echo "Running database migrations..."
 php artisan migrate --force
@@ -26,5 +38,4 @@ php artisan config:cache
 php artisan view:cache
 
 echo "Starting application..."
-
 exec "$@"
