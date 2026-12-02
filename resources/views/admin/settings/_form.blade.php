@@ -1139,7 +1139,7 @@
                                 <span x-show="smsDriver === 'melipayamak' && meliAuth === 'credentials'">متد <code dir="ltr">BaseServiceNumber</code> — خط خدماتی</span>
                                 <span x-show="smsDriver === 'melipayamak' && meliAuth === 'api_key'">متد <code dir="ltr">send/shared</code> — خط خدماتی</span>
                             </p>
-                        </div>ب
+                        </div>
                     </label>
                 </div>
                 @error('sms_mode')<p class="admin-field-error">{{ $message }}</p>@enderror
