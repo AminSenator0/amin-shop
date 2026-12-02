@@ -42,7 +42,6 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 
 RUN composer dump-autoload --optimize \
-    && php artisan storage:link || true \
     && chown -R www-data:www-data /var/www/html \
     && chmod -R 775 storage bootstrap/cache \
     && mkdir -p /var/log/supervisor
