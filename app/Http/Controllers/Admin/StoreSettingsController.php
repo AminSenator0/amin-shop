@@ -40,7 +40,7 @@ class StoreSettingsController extends Controller
                     'contact_email', 'contact_phone', 'contact_address', 'contact_hours',
                     'social_instagram', 'social_telegram', 'social_whatsapp', 'maps_url',
                 ],
-                                'content' => ['about_content'],
+                'content' => ['about_content', 'rules_content'],
                 'business' => [
                     'return_days', 'min_order_amount', 'free_shipping_threshold',
                     'promo_banner_title', 'promo_banner_text', 'maintenance_message',
@@ -53,21 +53,8 @@ class StoreSettingsController extends Controller
                 }
             }
 
-            // قوانین: JSON بخش‌ها (هر کارت = عنوان + متن)
-            $decodedRules = json_decode($request->input('rules_content', '[]'), true);
-            if (! is_array($decodedRules)) { $decodedRules = []; }
-            $cleanRules = [];
-            foreach ($decodedRules as $sec) {
-                $cleanRules[] = [
-                    'title' => trim((string) ($sec['title'] ?? '')),
-                    'body'  => trim((string) ($sec['body'] ?? '')),
-                ];
-            }
-            $cleanRules = array_values(array_filter($cleanRules, fn ($s) => $s['title'] !== '' || $s['body'] !== ''));
-            StoreSetting::set('rules_content', json_encode($cleanRules, JSON_UNESCAPED_UNICODE), 'content', 'string');
              foreach ([
                 'auto_approve_reviews', 'newsletter_enabled', 'whatsapp_float_enabled', 'maintenance_mode', 'promo_banner_enabled',
-
             ] as $key) {
                 StoreSetting::set($key, $request->boolean($key) ? '1' : '0', 'business', 'boolean');
             }
