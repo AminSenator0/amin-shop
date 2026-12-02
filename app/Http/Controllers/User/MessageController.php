@@ -10,6 +10,8 @@ use App\Models\ContactMessageReply;
 use App\Services\ContactMessageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
@@ -102,5 +104,33 @@ class MessageController extends Controller
         if (! $this->messages->userCanAccess($message, auth()->user())) {
             abort(403);
         }
+    }
+        public function poll(Request $request, ContactMessage $message): JsonResponse
+    {
+        $this->authorizeMessage($message);
+
+        $afterId = (int) $request->query('after_id', 0);
+        $isImage = fn ($p) => in_array(strtolower(pathinfo((string) $p, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+
+        $replies = $message->replies()
+            ->where('id', '>', $afterId)
+            ->where('is_from_admin', true)
+            ->oldest('id')
+            ->get();
+
+        return response()->json([
+            'closed' => $message->isClosed(),
+            'messages' => $replies->map(fn ($r) => [
+                'id'              => $r->id,
+                'body'            => $r->body,
+                'time'            => format_jalali($r->created_at, 'H:i'),
+                'date'            => $r->created_at->toDateString(),
+                'day_label'       => $r->created_at->isToday() ? 'امروز' : ($r->created_at->isYesterday() ? 'دیروز' : format_jalali($r->created_at, 'Y/m/d')),
+                'attachment_url'  => $r->attachment ? asset('storage/' . $r->attachment) : null,
+                'attachment_name' => $r->attachment ? basename($r->attachment) : null,
+                'is_image'        => $r->attachment && $isImage($r->attachment),
+                'reply_to'        => $r->reply_to,
+            ])->values(),
+        ]);
     }
 }
