@@ -40,7 +40,7 @@ class StoreSettingsRequest extends FormRequest
             'social_whatsapp' => ['nullable', 'string', 'max:20', new IranMobile],
             'maps_url' => ['nullable', 'url', 'max:500'],
             'about_content' => ['nullable', 'string', 'max:10000'],
-            'rules_content' => ['nullable', 'string', 'max:10000'],
+           'rules_content' => ['nullable', 'string', 'max:30000'],
             'return_days' => ['required', 'integer', 'min:0', 'max:90'],
             'min_order_amount' => ['nullable', 'integer', 'min:0'],
             'free_shipping_threshold' => ['nullable', 'integer', 'min:0'],
