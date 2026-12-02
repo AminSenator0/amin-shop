@@ -1,14 +1,53 @@
+
+# Dependencies
 /node_modules
 /vendor
+
+# Git
 /.git
+/.gitignore
+
+# IDE
 /.idea
 /.vscode
-/storage/*.key
+
+# Environment and secrets
 .env
-.env.backup
-.phpunit.result.cache
-docker-compose.override.yml
-Homestead.json
-Homestead.yaml
-npm-debug.log
-yarn-error.log
+.env.*
+!.env.example
+!.env.docker
+
+# Laravel runtime files
+/storage/*.key
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*.php
+
+# Tests and local development
+/.phpunit.cache
+/.phpunit.result.cache
+/phpunit.xml
+/Homestead.json
+/Homestead.yaml
+/docker-compose.override.yml
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
+
+# Local build artifacts
+/public/hot
