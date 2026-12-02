@@ -10,9 +10,9 @@ RUN npm ci --no-audit --no-fund
 
 COPY resources ./resources
 COPY vite.config.js ./
+COPY tailwind.config.js postcss.config.js ./
 
 RUN npm run build
-
 
 # ---------- مرحله ۲: ایمیج نهایی ----------
 FROM php:8.4-fpm
