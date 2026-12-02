@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Middleware\AuditLogMiddleware;
@@ -16,7 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // ── فقط یک withMiddleware — همه چیز داخل همین ──
+
+        // اعتماد به Proxy برای تشخیص صحیح HTTPS پشت ArvanCloud و Nginx
+        $middleware->trustProxies(at: '*');
+
+        // Middlewareهای وب
         $middleware->web(append: [
             \App\Http\Middleware\ShareStoreSettings::class,
             \App\Http\Middleware\NormalizePersianInput::class,
@@ -29,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SuspiciousActivityMiddleware::class,
         ]);
 
+        // Aliasها
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'seller.auth' => \App\Http\Middleware\SellerApiAuth::class,
@@ -53,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+
         $exceptions->reportable(function (Throwable $e) {
             try {
                 \App\Services\AuditLogService::log(
