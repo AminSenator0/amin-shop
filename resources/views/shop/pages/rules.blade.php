@@ -75,7 +75,7 @@
             <div class="divide-y divide-shop-border/60 px-5 sm:px-8">
                 @foreach($ruleSections as $index => $section)
                     @php
-                        $lines = preg_split('/\R/u', trim($section), 2);
+                       $lines = preg_split('/\R/u', trim($section), 2);
                         $heading = trim($lines[0] ?? '');
                         $body = trim($lines[1] ?? '');
                     @endphp
