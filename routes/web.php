@@ -42,6 +42,7 @@ use App\Http\Controllers\Shop\WishlistController;
 use App\Http\Controllers\Admin\Auth\LoginController as AdminLoginController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\User\AddressController;
+use App\Http\Controllers\Admin\EnamadSettingController;
 use App\Http\Controllers\User\CartController as UserCartController;
 use App\Http\Controllers\User\CouponController as UserCouponController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
@@ -321,6 +322,8 @@ Route::get('/products/{product}/custom-fields', function (\App\Models\Product $p
     Route::get('banners/form-upload/{key}', [AdminBannerController::class, 'formUpload'])->name('banners.form-upload');
     Route::resource('hero-banners', \App\Http\Controllers\Admin\HeroBannerController::class)->except('show');
     Route::resource('footer-licenses', \App\Http\Controllers\Admin\FooterLicenseController::class)->except('show');
+    Route::get('enamad', [EnamadSettingController::class, 'edit'])->name('enamad.edit');
+Route::put('enamad', [EnamadSettingController::class, 'update'])->name('enamad.update');
     Route::resource('banners', AdminBannerController::class)->except(['show']);
     Route::get('homepage', [AdminHomepageController::class, 'index'])->name('homepage.index');
     Route::put('homepage', [AdminHomepageController::class, 'update'])->name('homepage.update');
