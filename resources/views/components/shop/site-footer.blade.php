@@ -6,6 +6,14 @@
         1800,
         fn () => \App\Models\FooterLicense::active()
     );
+
+    $enamad = \Illuminate\Support\Facades\Cache::remember(
+        'enamad_setting',
+        1800,
+        fn () => \App\Models\EnamadSetting::query()->first()
+    );
+
+    $hasEnamad = $enamad && $enamad->is_active && trim((string) $enamad->code) !== '';
 @endphp
 
 <footer {{ $attributes->merge(['class' => 'mt-16 border-t border-shop-border/60 bg-shop-surface/80']) }}>
@@ -49,6 +57,21 @@
             max-width: 100%;
             object-fit: contain;
         }
+        .footer-enamad-item a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.footer-enamad-item img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
 
         .footer-newsletter-form {
             display: flex;
@@ -381,11 +404,17 @@
                 @endif
 
                 {{-- نمادهای اعتماد --}}
-                @if($footerLicenses->isNotEmpty())
+                @if($footerLicenses->isNotEmpty() || $hasEnamad)
                     <div
                         class="footer-licenses-row {{ ($store['newsletterEnabled'] && ! $showAccountLinks) ? 'mt-5' : '' }}"
                         aria-label="مجوزها و نمادهای اعتماد"
                     >
+                        @if($hasEnamad)
+                            <div class="footer-license-item footer-enamad-item">
+                                {!! $enamad->code !!}
+                            </div>
+                        @endif
+
                         @foreach($footerLicenses as $license)
 
                             @if($license->link)
