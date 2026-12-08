@@ -3,7 +3,33 @@
 @section('title', ($store['tagline'] ? $store['name'] . ' | ' . $store['tagline'] : $store['name']))
 
 @push('head')
+<style>
+    /* بنر هیرو: نمایش کامل در همه دیوایس‌ها + پشت‌زمینه محو از خود تصویر */
+    .hero-banner-fit {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+    }
 
+    .hero-banner-fit::before {
+        content: '';
+        position: absolute;
+        inset: -24px;
+        background-image: inherit;
+        background-size: cover;
+        background-position: center;
+        filter: blur(28px) saturate(1.15);
+        transform: scale(1.05);
+    }
+
+    .hero-banner-fit .hero-banner-img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+</style>
 @endpush
 
 
@@ -201,10 +227,14 @@
                                              style="transition: opacity 1.2s ease;">
                                             @if($banner->link)
                                                 <a href="{{ $banner->link }}" class="block h-full w-full">
-                                                    <img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" class="hero-banner-img h-full w-full object-cover" :class="current === {{ $index }} && 'is-active'">
+                                                    <div class="hero-banner-fit" style="background-image: url('{{ $banner->imageUrl() }}')">
+                                                        <img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" class="hero-banner-img" :class="current === {{ $index }} && 'is-active'">
+                                                    </div>
                                                 </a>
                                             @else
-                                                <img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" class="hero-banner-img h-full w-full object-cover" :class="current === {{ $index }} && 'is-active'">
+                                                <div class="hero-banner-fit" style="background-image: url('{{ $banner->imageUrl() }}')">
+                                                    <img src="{{ $banner->imageUrl() }}" alt="{{ $banner->title }}" class="hero-banner-img" :class="current === {{ $index }} && 'is-active'">
+                                                </div>
                                             @endif
                                         </div>
                                     @endforeach
