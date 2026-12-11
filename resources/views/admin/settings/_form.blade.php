@@ -717,7 +717,7 @@
 
             <div>
                 <p class="admin-field-label mb-2">درگاه فعال پرداخت آنلاین</p>
-                <div class="grid gap-3 sm:grid-cols-2">
+                <div class="grid gap-3 sm:grid-cols-3">
                     <label class="admin-slider-active !items-start">
                         <input type="radio" name="online_gateway" value="zarinpal" @checked(old('online_gateway', $settings['online_gateway'] ?? 'zarinpal') === 'zarinpal')>
                         <div>
@@ -729,6 +729,13 @@
                         <input type="radio" name="online_gateway" value="zibal" @checked(old('online_gateway', $settings['online_gateway'] ?? 'zarinpal') === 'zibal')>
                         <div>
                             <p class="admin-slider-active-title">زیبال</p>
+                            <p class="admin-slider-active-desc">درگاه فعلی برای شروع پرداخت آنلاین</p>
+                        </div>
+                    </label>
+                                        <label class="admin-slider-active !items-start">
+                        <input type="radio" name="online_gateway" value="jibit" @checked(old('online_gateway', $settings['online_gateway'] ?? 'zarinpal') === 'jibit')>
+                        <div>
+                            <p class="admin-slider-active-title">جیبیت (Jibit)</p>
                             <p class="admin-slider-active-desc">درگاه فعلی برای شروع پرداخت آنلاین</p>
                         </div>
                     </label>
@@ -876,6 +883,86 @@
                     </label>
                 </div>
                 @error('zibal_sandbox')<p class="admin-field-error">{{ $message }}</p>@enderror
+            </div>
+            <div class="mt-8 border-t border-zinc-200 pt-6">
+                <p class="admin-field-label mb-2">درگاه جیبیت (Jibit)</p>
+
+                @if(!empty($settings['jibit_api_key']) && !empty($settings['jibit_secret_key']))
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-800">
+                        کلیدهای جیبیت ثبت شده است — درگاه آماده استفاده است.
+                    </div>
+                @else
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900">
+                        کلیدهای API جیبیت (apiKey و secretKey) را از پنل جیبیت وارد کنید. برای حالت تست، کلیدهای محیط تست را وارد کنید.
+                    </div>
+                @endif
+
+                <div class="mt-4 space-y-4">
+
+                    <div>
+                        <label for="jibit_api_key" class="admin-field-label">API Key جیبیت</label>
+                        <input
+                            type="text"
+                            name="jibit_api_key"
+                            id="jibit_api_key"
+                            value="{{ old('jibit_api_key', $settings['jibit_api_key'] ?? '') }}"
+                            class="admin-input w-full font-mono text-sm text-left"
+                            dir="ltr"
+                            maxlength="200"
+                            autocomplete="off"
+                            placeholder="aYPFphbbJF"
+                        >
+                        @error('jibit_api_key')<p class="admin-field-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="jibit_secret_key" class="admin-field-label">Secret Key جیبیت</label>
+                        <input
+                            type="password"
+                            name="jibit_secret_key"
+                            id="jibit_secret_key"
+                            value="{{ old('jibit_secret_key', $settings['jibit_secret_key'] ?? '') }}"
+                            class="admin-input w-full font-mono text-sm text-left"
+                            dir="ltr"
+                            maxlength="500"
+                            autocomplete="new-password"
+                            placeholder="••••••••"
+                        >
+                        <p class="admin-field-hint">کلید محرمانه است؛ فقط در صورت تغییر مقدار جدید وارد کنید.</p>
+                        @error('jibit_secret_key')<p class="admin-field-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="flex min-h-[46px] items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/50 px-4">
+                        <div>
+                            <p class="text-sm font-bold text-zinc-700">انتقال کارمزد درگاه به مشتری</p>
+                            <p class="mt-0.5 text-[11px] text-zinc-400">وقتی فعال باشد، کارمزد دقیق درگاه (استعلام‌شده از جیبیت) به مبلغ قابل پرداخت مشتری اضافه می‌شود</p>
+                        </div>
+                        <label class="relative inline-flex cursor-pointer items-center">
+                            <input type="hidden" name="jibit_pass_fee_to_customer" value="0">
+                            <input type="checkbox" name="jibit_pass_fee_to_customer" value="1" @checked(old('jibit_pass_fee_to_customer', $settings['jibit_pass_fee_to_customer'] ?? '0') == '1') class="peer sr-only">
+                            <div class="h-6 w-11 rounded-full bg-zinc-200 transition-colors peer-checked:bg-teal-500 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-teal-100 after:absolute after:left-[3px] after:top-[3px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-0"></div>
+                        </label>
+                    </div>
+                    @error('jibit_pass_fee_to_customer')<p class="admin-field-error">{{ $message }}</p>@enderror
+
+                    <div>
+                        <label for="jibit_base_url" class="admin-field-label">آدرس پایه API (اختیاری)</label>
+                        <input
+                            type="text"
+                            name="jibit_base_url"
+                            id="jibit_base_url"
+                            value="{{ old('jibit_base_url', $settings['jibit_base_url'] ?? '') }}"
+                            class="admin-input w-full font-mono text-sm text-left"
+                            dir="ltr"
+                            maxlength="255"
+                            autocomplete="off"
+                            placeholder="https://napi.jibit.ir/ppg"
+                        >
+                        <p class="admin-field-hint">خالی بماند = آدرس رسمی جیبیت. فقط اگر محیط تست جداگانه‌ای داشتید اینجا وارد کنید.</p>
+                        @error('jibit_base_url')<p class="admin-field-error">{{ $message }}</p>@enderror
+                    </div>
+
+                </div>
             </div>
 
             {{-- ───────────── کارت‌های کارت‌به‌کارت ───────────── --}}

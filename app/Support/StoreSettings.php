@@ -301,13 +301,13 @@ class StoreSettings
     }
 
 
-    /** درگاه فعال پرداخت آنلاین: zarinpal | zibal */
-public static function onlineGateway(): string
-{
-    $row = trim((string) (StoreSetting::query()->where('key', 'online_gateway')->value('value') ?? ''));
+    /** درگاه فعال پرداخت آنلاین: zarinpal | zibal | jibit */
+    public static function onlineGateway(): string
+    {
+        $row = trim((string) (StoreSetting::query()->where('key', 'online_gateway')->value('value') ?? ''));
 
-    return $row === 'zibal' ? 'zibal' : 'zarinpal';
-}
+        return in_array($row, ['zibal', 'jibit'], true) ? $row : 'zarinpal';
+    }
 
 public static function zibalMerchantId(): string
 {
