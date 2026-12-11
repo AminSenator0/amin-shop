@@ -36,7 +36,7 @@ class SecurityHeaders
                "connect-src 'self'; " .
                "frame-ancestors 'none'; " .
                "base-uri 'self'; " .
-            "form-action 'self' http://{$appHost}{$appPort} https://{$appHost}{$appPort} https://*.zarinpal.com https://*.zibal.ir https://napi.jibit.ir;"
+             "form-action 'self' http://{$appHost}{$appPort} https://{$appHost}{$appPort} https://*.zarinpal.com https://*.zibal.ir https://napi.jibit.ir;";
 
         $response->headers->set('Content-Security-Policy', $csp);
 
