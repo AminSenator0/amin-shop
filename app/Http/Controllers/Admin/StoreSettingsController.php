@@ -73,6 +73,10 @@ class StoreSettingsController extends Controller
             StoreSetting::set('online_gateway', $validated['online_gateway'] ?? 'zarinpal', 'payment', 'string');
 StoreSetting::set('zibal_merchant_id', trim((string) ($validated['zibal_merchant_id'] ?? '')), 'payment', 'string');
 StoreSetting::set('zibal_sandbox', $request->boolean('zibal_sandbox') ? '1' : '0', 'payment', 'boolean');
+StoreSetting::set('jibit_api_key', trim((string) ($validated['jibit_api_key'] ?? '')), 'payment', 'string');
+StoreSetting::set('jibit_secret_key', trim((string) ($validated['jibit_secret_key'] ?? '')), 'payment', 'string');
+StoreSetting::set('jibit_pass_fee_to_customer', $request->boolean('jibit_pass_fee_to_customer') ? '1' : '0', 'payment', 'boolean');
+StoreSetting::set('jibit_base_url', trim((string) ($validated['jibit_base_url'] ?? '')), 'payment', 'string');
 
                         // کارت‌های کارت‌به‌کارت: نرمالایز + ذخیره JSON
             $c2cCards = [];
