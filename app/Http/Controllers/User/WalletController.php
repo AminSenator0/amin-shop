@@ -13,6 +13,7 @@ use App\Services\AuditLogService;
 use App\Services\WalletService;
 use App\Services\GatewayManager;
 use App\Services\ZibalService;
+use App\Services\JibitService;
 use App\Support\StoreSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -139,7 +140,12 @@ if (! $driver) {
     return $failedRedirect();
 }
 
-if ($driver instanceof ZibalService) {
+if ($driver instanceof JibitService) {
+    // مارکر gateway=jibit در آدرس کال‌بک، تشخیص درگاه را قطعی می‌کند.
+    $authority = trim((string) $request->query('purchaseId', $request->query('orderId', '')));
+    $jibitStatus = strtoupper(trim((string) $request->query('status', '')));
+    $success   = $authority !== '' && ! in_array($jibitStatus, ['FAILED', 'EXPIRED'], true);
+} elseif ($driver instanceof ZibalService) {
     // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری
     $authority = trim((string) $request->query('trackId', ''));
     $success   = (string) $request->query('success', '') === '1';

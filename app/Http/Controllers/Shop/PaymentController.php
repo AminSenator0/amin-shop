@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\GatewayManager;
 use App\Services\ZibalService;
+use App\Services\JibitService;
 class PaymentController extends Controller
 {
 public function __construct(
@@ -33,7 +34,16 @@ public function __construct(
 // رفته باشه و ادمین وسط کار درگاه را عوض کرده باشه، برگشت باید با همان درگاه وریفای شود.
 $driver = $this->gateway->detectFromCallback($request);
 
-if ($driver instanceof \App\Services\ZibalService) {
+if ($driver instanceof JibitService) {
+    // مارکر gateway=jibit در آدرس کال‌بک، تشخیص درگاه را قطعی می‌کند.
+    // جیبیت شناسه خرید را به کال‌بک برمی‌گرداند (purchaseId/orderId)؛
+    // نام پارامتر در مستندات صریح نیست، پس هر دو حالت رایج پوشش داده شده.
+    // فقط وضعیت‌های قطعی شکست (FAILED/EXPIRED) ناموفق ثبت می‌شوند؛
+    // تشخیص نهایی موفقیت به verify خود درگاه سپرده می‌شود.
+    $authority = trim((string) $request->query('purchaseId', $request->query('orderId', '')));
+    $jibitStatus = strtoupper(trim((string) $request->query('status', '')));
+    $success = $authority !== '' && ! in_array($jibitStatus, ['FAILED', 'EXPIRED'], true);
+} elseif ($driver instanceof \App\Services\ZibalService) {
     // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری
     $authority = trim((string) $request->query('trackId', ''));
     $success = (string) $request->query('success', '') === '1';
