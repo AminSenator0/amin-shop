@@ -394,9 +394,6 @@ class JibitService
         return 'jibit_token_'.md5($this->apiKey().':'.$this->secretKey());
     }
 
-    /**
-     * آدرس کامل callback سفارش‌ها (همان پترن ZarinpalService/ZibalService).
-     */
     private function orderCallbackUrl(): string
     {
         $path = route('payment.callback', absolute: false);
@@ -405,12 +402,9 @@ class JibitService
             $path = '/'.$path;
         }
 
-        return StoreSettings::zarinpalCallbackBaseUrl().$path;
+        return StoreSettings::zarinpalCallbackBaseUrl().$path.'?gateway=jibit';
     }
 
-    /**
-     * آدرس کامل callback کیف پول.
-     */
     private function walletCallbackUrl(): string
     {
         $path = route('wallet.callback', absolute: false);
@@ -419,6 +413,6 @@ class JibitService
             $path = '/'.$path;
         }
 
-        return StoreSettings::zarinpalCallbackBaseUrl().$path;
+        return StoreSettings::zarinpalCallbackBaseUrl().$path.'?gateway=jibit';
     }
 }
