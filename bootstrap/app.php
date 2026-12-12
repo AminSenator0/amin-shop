@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
 
         // اعتماد به Proxy برای تشخیص صحیح HTTPS پشت ArvanCloud و Nginx
-        $middleware->trustProxies(at: '*');
+$middleware->trustProxies(at: ['127.0.0.1', '::1']);
 
         // Middlewareهای وب
         $middleware->web(append: [

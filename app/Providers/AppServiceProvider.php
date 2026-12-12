@@ -217,36 +217,58 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        // لاگین: ۵ تلاش در دقیقه
+        // ورود: ۵ تلاش برای هر ایمیل+IP در دقیقه + سقف کلی ۳۰ برای هر IP
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)
-                ->by($request->ip())
-                ->response(function () {
-                    return back()->with(
-                        'error',
-                        'تعداد تلاش‌های ناموفق زیاد بود. لطفاً ۱ دقیقه دیگر تلاش کنید.'
-                    );
-                });
+            $email = \Illuminate\Support\Str::lower((string) $request->input('email', ''));
+
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(5)
+                    ->by('login|'.$email.'|'.$request->ip())
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'تعداد تلاش‌های ناموفق برای این حساب زیاد بود. لطفاً ۱ دقیقه دیگر تلاش کنید.'
+                        );
+                    }),
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(30)
+                    ->by('login-global|'.$request->ip())
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'ترافیک ورود از این شبکه بالاست. لطفاً چند دقیقه دیگر تلاش کنید.'
+                        );
+                    }),
+            ];
         });
 
-
-        // ثبت‌نام: ۳ تلاش در دقیقه
+        // ثبت‌نام: ۳ تلاش برای هر ایمیل+IP در دقیقه + سقف کلی ۱۰ برای هر IP
         RateLimiter::for('register', function (Request $request) {
-            return Limit::perMinute(3)
-                ->by($request->ip())
-                ->response(function () {
-                    return back()->with(
-                        'error',
-                        'تعداد ثبت‌نام بیش از حد مجاز. لطفاً ۱ دقیقه صبر کنید.'
-                    );
-                });
+            $email = \Illuminate\Support\Str::lower((string) $request->input('email', ''));
+
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(3)
+                    ->by('register|'.$email.'|'.$request->ip())
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'تعداد ثبت‌نام بیش از حد مجاز. لطفاً ۱ دقیقه صبر کنید.'
+                        );
+                    }),
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(10)
+                    ->by('register-global|'.$request->ip())
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'تعداد ثبت‌نام از این شبکه بالاست. لطفاً چند دقیقه صبر کنید.'
+                        );
+                    }),
+            ];
         });
 
-
-        // کد تخفیف: ۱۰ تلاش در دقیقه
+        // کد تخفیف: ۱۰ تلاش در دقیقه (فقط اطلاع‌رسانی، بدون قفل سخت)
         RateLimiter::for('coupon', function (Request $request) {
             return Limit::perMinute(10)
-                ->by($request->ip())
+                ->by('coupon|'.$request->ip())
                 ->response(function () {
                     return back()->with(
                         'error',
@@ -254,7 +276,6 @@ class AppServiceProvider extends ServiceProvider
                     );
                 });
         });
-
 
         RateLimiter::for('seller-poll', function (Request $request) {
             // فقط ۱ درخواست در هر ۳ ثانیه از هر IP/دیوایس
@@ -264,7 +285,7 @@ class AppServiceProvider extends ServiceProvider
         // فرم تماس/پیام: ۵ پیام در ساعت
         RateLimiter::for('contact', function (Request $request) {
             return Limit::perHour(5)
-                ->by($request->ip())
+                ->by('contact|'.$request->ip())
                 ->response(function () {
                     return back()->with(
                         'error',
@@ -273,17 +294,29 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
 
-
-        // پرداخت/درگاه: ۵ تلاش در دقیقه
+        // پرداخت/درگاه: سقف راحت برای کاربر لاگین‌شده (۱۲/دقیقه) + سقف کلی IP (۴۰/دقیقه)
+        // تا ادمین موقع تست درگاه و کاربر موقع تلاش مجدد قفل نشود
         RateLimiter::for('payment', function (Request $request) {
-            return Limit::perMinute(5)
-                ->by($request->ip())
-                ->response(function () {
-                    return back()->with(
-                        'error',
-                        'تعداد تلاش برای پرداخت زیاد بود. لطفاً ۱ دقیقه صبر کنید.'
-                    );
-                });
+            $userKey = optional($request->user())->id ?: 'guest';
+
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(12)
+                    ->by('payment|user|'.$userKey)
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'تعداد تلاش برای پرداخت زیاد بود. لطفاً ۱ دقیقه صبر کنید.'
+                        );
+                    }),
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(40)
+                    ->by('payment-global|'.$request->ip())
+                    ->response(function () {
+                        return back()->with(
+                            'error',
+                            'ترافیک پرداخت از این شبکه بالاست. لطفاً چند دقیقه صبر کنید.'
+                        );
+                    }),
+            ];
         });
     }
 
