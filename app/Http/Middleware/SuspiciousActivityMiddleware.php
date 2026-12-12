@@ -86,10 +86,10 @@ class SuspiciousActivityMiddleware
             $this->trackAdminEndpointHits($ip, $user);
         }
 
-        // ۲. شناسایی flood روی endpoint
-        $endpoint = $request->path();
-        $this->trackEndpointFlood($ip, $endpoint, $user?->id);
-
+        // ۲. شناسایی flood روی endpoint (پولینگ‌های پنل مثل admin/messages/{id}/poll مستثنی هستند)
+        if (! str_contains($request->path(), '/poll')) {
+            $this->trackEndpointFlood($ip, $request->path(), $user?->id);
+        }
         // ۳. شناسایی درخواست‌های forgot password زیاد
         if ($request->is('*/forgot-password') && $request->isMethod('post')) {
             $this->trackForgotPassword($ip);
@@ -159,14 +159,7 @@ class SuspiciousActivityMiddleware
                 ['endpoint' => $endpoint, 'hits' => $hits]
             );
 
-            // عبور از Rate Limit
-            SecurityAlertService::checkRateLimitBypass(
-                $ip,
-                $userId,
-                $endpoint
-            );
 
-            AuditLogService::blockIp($ip, "100+ requests to {$endpoint} in 1 minute", until: now()->addMinutes(30));
         }
     }
 
