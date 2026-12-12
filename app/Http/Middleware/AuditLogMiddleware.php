@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Enums\LogAction;
 use App\Enums\LogSeverity;
-use App\Models\AuditLog;
 use App\Services\AuditLogService;
 use App\Services\SecurityAlertService;
 use Closure;
@@ -17,7 +16,7 @@ class AuditLogMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (AuditLogService::isIpBlocked()) {
-            abort(403, 'Access denied.');
+            abort(403, 'دسترسی از این آی‌پی موقتاً محدود شده است.');
         }
 
         $path = $request->path();
@@ -27,6 +26,43 @@ class AuditLogMiddleware
         $isLogout = $path === 'logout' && $method === 'POST';
         $logoutUserId = $isLogout ? Auth::id() : null;
         $logoutUserEmail = $isLogout ? (Auth::user()?->email ?? 'unknown') : null;
+
+        // ── تشخیص درگاه از روی پارامترهای کال‌بک (قبل از پردازش) ──
+        $isPaymentCallback = in_array($path, ['payment/callback', 'wallet/callback'], true);
+
+        $callbackAuthority = '';
+        $callbackIsSuccess = false;
+        if ($isPaymentCallback) {
+            $callbackAuthority = (string) (
+                $request->query('Authority')
+                ?: $request->query('trackId')
+                ?: $request->query('purchaseId')
+                ?: $request->query('orderId')
+                ?: ''
+            );
+
+            $statusRaw = strtoupper((string) $request->query('status', ''));
+            $callbackIsSuccess = $request->query('Status') === 'OK'
+                || $request->query('success') === '1'
+                || in_array($statusRaw, ['READY_TO_VERIFY', 'SUCCESS', 'SUCCESSFUL'], true);
+        }
+
+        // ── شناسه سفارش (برای لاگ‌های ادمین و شروع پرداخت) ──
+        $adminOrderId = null;
+        if (str_starts_with($path, 'admin/orders/')) {
+            $adminOrderId = explode('/', $path)[2] ?? null;
+        }
+
+        // ── capture وضعیت BEFORE (فقط وقتی لازمه) ──
+        $settingsBefore = [];
+        if ($method === 'PUT' && $path === 'admin/settings' && Auth::check()) {
+            $settingsBefore = $this->captureSettings();
+        }
+
+        $orderBefore = null;
+        if ($adminOrderId && $method === 'PATCH') {
+            $orderBefore = \App\Models\Order::find($adminOrderId);
+        }
 
         $response = $next($request);
 
@@ -59,108 +95,78 @@ class AuditLogMiddleware
                 LogAction::FORGOT_PASSWORD_REQUESTED,
                 null,
                 ['email' => $email],
-                [],
-                [],
-                "درخواست Forgot Password — ایمیل: {$email} — IP: " . $request->ip(),
                 severity: LogSeverity::WARNING
             );
         }
 
-
         // ═══════════════════════════════════════════════
-        // CHECKOUT / PAYMENT ROUTES
+        // PAYMENT START (شروع پرداخت از صفحه سفارش)
         // ═══════════════════════════════════════════════
-        if ($path === 'checkout' && $method === 'POST') {
-            // Order created (will also be caught by OrderObserver)
-            // This is just a backup
-        }
-
         if (str_starts_with($path, 'checkout/payment/') && $method === 'POST') {
             $orderId = basename($path);
             AuditLogService::log(
                 LogAction::PAYMENT_STARTED,
                 Auth::id(),
-                ['order_id' => $orderId, 'gateway' => 'zarinpal'],
+                ['order_id' => $orderId, 'gateway' => \App\Services\GatewayManager::active()],
                 severity: LogSeverity::INFO
             );
         }
 
-        if ($path === 'payment/callback') {
-            $authority = $request->get('Authority');
-            $status = $request->get('Status');
-            $orderId = $request->get('order_id'); // یا از session بخون
-            
-            // چک کردن mismatch مبلغ (اگه order_id داریم)
-            if ($orderId) {
-                $order = \App\Models\Order::find($orderId);
-                $callbackAmount = $request->get('amount'); // مبلغ callback
-                
-                if ($order && $callbackAmount && $callbackAmount != $order->total) {
-                    AuditLogService::log(
-                        LogAction::PAYMENT_CALLBACK_MISMATCH,
-                        Auth::id(),
-                        [
-                            'order_id' => $orderId,
-                            'order_amount' => $order->total,
-                            'callback_amount' => $callbackAmount,
-                            'authority' => $authority,
-                        ],
-                        severity: LogSeverity::CRITICAL
-                    );
-                }
-            }
-
-            if ($status === 'OK') {
-                AuditLogService::log(
-                    LogAction::PAYMENT_CALLBACK,
-                    Auth::id(),
-                    ['authority' => $authority, 'status' => 'success'],
-                    severity: LogSeverity::INFO
-                );
-            } else {
-                AuditLogService::log(
-                    LogAction::PAYMENT_CALLBACK,
-                    Auth::id(),
-                    ['authority' => $authority, 'status' => 'failed'],
-                    severity: LogSeverity::WARNING
-                );
-            }
+        // ═══════════════════════════════════════════════
+        // PAYMENT CALLBACK (زرین‌پال / زیبال / جیبیت + کیف پول)
+        // ═══════════════════════════════════════════════
+        if ($isPaymentCallback) {
+            AuditLogService::log(
+                LogAction::PAYMENT_CALLBACK,
+                Auth::id(),
+                [
+                    'authority' => $callbackAuthority,
+                    'status' => $callbackIsSuccess ? 'success' : 'failed',
+                    'wallet' => $path === 'wallet/callback',
+                ],
+                severity: $callbackIsSuccess ? LogSeverity::INFO : LogSeverity::WARNING
+            );
         }
 
         // ═══════════════════════════════════════════════
         // ADMIN ORDER ACTIONS
         // ═══════════════════════════════════════════════
-        if (str_starts_with($path, 'admin/orders/') && $method === 'PATCH') {
-            if (str_contains($path, '/status')) {
-                $orderId = explode('/', $path)[2] ?? null;
+        if ($adminOrderId && $method === 'PATCH') {
+            if (str_contains($path, '/status') && ! str_contains($path, '/payment-status')) {
                 AuditLogService::log(
                     LogAction::ORDER_STATUS_CHANGED,
                     Auth::id(),
-                    ['order_id' => $orderId, 'new_status' => $request->input('status')],
+                    [
+                        'order_id' => $adminOrderId,
+                        'old_status' => $orderBefore?->status?->value ?? null,
+                        'new_status' => $request->input('status'),
+                    ],
                     severity: LogSeverity::INFO
                 );
             }
+
             if (str_contains($path, '/payment-status')) {
-                $orderId = explode('/', $path)[2] ?? null;
                 AuditLogService::log(
                     LogAction::PAYMENT_STATUS_MANUAL,
                     Auth::id(),
-                    ['order_id' => $orderId, 'new_payment_status' => $request->input('payment_status')],
+                    [
+                        'order_id' => $adminOrderId,
+                        'old_payment_status' => $orderBefore?->payment_status?->value ?? null,
+                        'new_payment_status' => $request->input('payment_status'),
+                    ],
                     severity: LogSeverity::HIGH
                 );
             }
         }
 
-        if (str_starts_with($path, 'admin/orders/') && str_contains($path, '/cancel') && $method === 'POST') {
-            $orderId = explode('/', $path)[2] ?? null;
+        if ($adminOrderId && $method === 'POST' && str_contains($path, '/cancel')) {
             AuditLogService::log(
                 LogAction::ORDER_CANCELLED,
                 Auth::id(),
-                ['order_id' => $orderId],
+                ['order_id' => $adminOrderId],
                 severity: LogSeverity::HIGH
             );
         }
-
 
         // ═══════════════════════════════════════════════
         // RESET PASSWORD
@@ -172,9 +178,7 @@ class AuditLogMiddleware
                     LogAction::RESET_PASSWORD_SUCCESS,
                     null,
                     ['email' => $email],
-                    [],
-                    [],
-                    "استفاده موفق Reset Password — ایمیل: {$email} — IP: " . $request->ip()
+                    severity: LogSeverity::INFO
                 );
             }
         }
@@ -184,7 +188,7 @@ class AuditLogMiddleware
         // ═══════════════════════════════════════════════
         if ($method === 'PUT' && $path === 'admin/settings' && Auth::check()) {
             if ($response->isRedirect() || $response->isSuccessful()) {
-                $this->logSettingsUpdate($request);
+                $this->logSettingsUpdate($request, $settingsBefore);
             }
         }
 
@@ -212,7 +216,7 @@ class AuditLogMiddleware
         $isFailed = str_contains($location, 'login');
         $isAdmin = $path === 'admin/login';
 
-        if (!$isFailed && $response->isRedirect()) {
+        if (! $isFailed && $response->isRedirect()) {
             session(['audit_login_pending' => [
                 'email' => $email,
                 'ip' => $ip,
@@ -227,8 +231,10 @@ class AuditLogMiddleware
     {
         try {
             $user = Auth::user();
-            if (!$user) return;
-            
+            if (! $user) {
+                return;
+            }
+
             $isAdmin = $data['is_admin'] ?? (method_exists($user, 'isAdmin') && $user->isAdmin());
             $action = $isAdmin ? LogAction::ADMIN_LOGIN_SUCCESS : LogAction::LOGIN_SUCCESS;
 
@@ -239,7 +245,7 @@ class AuditLogMiddleware
                 severity: $action->defaultSeverity()
             );
         } catch (\Throwable $e) {
-            \Log::error('[AuditLog] logLoginSuccess failed: ' . $e->getMessage());
+            \Log::error('[AuditLog] logLoginSuccess failed: '.$e->getMessage());
         }
     }
 
@@ -258,7 +264,7 @@ class AuditLogMiddleware
             // تلاش لاگین برای چندین حساب مختلف از یک IP
             SecurityAlertService::checkMultiAccountLogin($ip, $email);
         } catch (\Throwable $e) {
-            \Log::error('[AuditLog] logLoginFailed failed: ' . $e->getMessage());
+            \Log::error('[AuditLog] logLoginFailed failed: '.$e->getMessage());
         }
     }
 
@@ -272,7 +278,7 @@ class AuditLogMiddleware
                 severity: LogSeverity::INFO
             );
         } catch (\Throwable $e) {
-            \Log::error('[AuditLog] logLogout failed: ' . $e->getMessage());
+            \Log::error('[AuditLog] logLogout failed: '.$e->getMessage());
         }
     }
 
@@ -286,88 +292,48 @@ class AuditLogMiddleware
                 severity: LogSeverity::HIGH
             );
         } catch (\Throwable $e) {
-            \Log::error('[AuditLog] logPasswordChanged failed: ' . $e->getMessage());
+            \Log::error('[AuditLog] logPasswordChanged failed: '.$e->getMessage());
         }
     }
 
     /**
-     * لاگ‌نویسی تغییرات تنظیمات سایت/پرداخت/SMTP
+     * مقایسه فیلدها با مقدار «قبل» از ذخیره — قبل از آپدیت capture شده.
+     * (خواندن بعد از ذخیره همیشه «همه چیز تغییر کرده» گزارش می‌ده؛ باگ قبلی همین بود)
      */
-    /**
-     * لاگ‌نویسی تغییرات تنظیمات — فقط فیلدهای واقعاً تغییرکرده
-     */
-    private function logSettingsUpdate(Request $request): void
+    private function logSettingsUpdate(Request $request, array $settingsBefore): void
     {
         try {
             $user = Auth::user();
-            if (!$user) return;
+            if (! $user) {
+                return;
+            }
 
             $all = $request->all();
 
-            // ═══════════════════════════════════════════════
-            // خواندن مقادیر فعلی از دیتابیس برای مقایسه
-            // ═══════════════════════════════════════════════
-            $currentSettings = [];
-            try {
-                if (\Schema::hasTable('store_settings')) {
-                    $currentSettings = \App\Models\StoreSetting::pluck('value', 'key')->toArray();
-                }
-            } catch (\Throwable) {
-                // اگه table نبود، skip comparison
-            }
+            $siteFields = [
+                'store_name', 'tagline', 'meta_description', 'footer_description',
+                'contact_email', 'contact_phone', 'contact_address', 'contact_hours',
+                'primary_color', 'accent_color', 'logo', 'favicon', 'maintenance_mode',
+            ];
 
-            $siteFields = ['site_name', 'site_title', 'logo', 'favicon', 'description', 'address', 'phone', 'footer_text', 'currency', 'tax_rate'];
-            $paymentFields = ['zarinpal_merchant', 'payment_gateway', 'merchant_id', 'payment_callback_url', 'zarinpal_sandbox'];
-            $smtpFields = ['mail_driver', 'smtp_host', 'smtp_port', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name', 'mail_encryption'];
+            $paymentFields = [
+                'online_gateway',
+                'zarinpal_merchant_id', 'zarinpal_sandbox', 'zarinpal_callback_base_url',
+                'zibal_merchant_id', 'zibal_sandbox',
+                'jibit_api_key', 'jibit_secret_key', 'jibit_base_url', 'jibit_pass_fee_to_customer',
+                'c2c_cards',
+            ];
 
-            // ═══════════════════════════════════════════════
-            // فقط فیلدهایی که واقعاً تغییر کردن (مقدار جدید != مقدار قبلی)
-            // ═══════════════════════════════════════════════
-            $changedSite = [];
-            $changedPayment = [];
-            $changedSmtp = [];
+            $smtpFields = [
+                'mail_mailer', 'mail_host', 'mail_port', 'mail_username',
+                'mail_password', 'mail_encryption', 'mail_from_address', 'mail_from_name',
+            ];
 
-            foreach ($siteFields as $field) {
-                if (isset($all[$field]) && $all[$field] != ($currentSettings[$field] ?? null)) {
-                    $changedSite[] = $field;
-                }
-            }
-            foreach ($paymentFields as $field) {
-                if (isset($all[$field]) && $all[$field] != ($currentSettings[$field] ?? null)) {
-                    $changedPayment[] = $field;
-                }
-            }
-            foreach ($smtpFields as $field) {
-                if (isset($all[$field]) && $all[$field] != ($currentSettings[$field] ?? null)) {
-                    $changedSmtp[] = $field;
-                }
-            }
+            $changedSite = $this->diffFields($all, $settingsBefore, $siteFields);
+            $changedPayment = $this->diffFields($all, $settingsBefore, $paymentFields);
+            $changedSmtp = $this->diffFields($all, $settingsBefore, $smtpFields);
 
-            // ═══════════════════════════════════════════════
-            // اگه هیچ تغییری تشخیص ندادیم، fallback: فیلدهای non-empty
-            // ═══════════════════════════════════════════════
-            if (empty($changedSite) && empty($changedPayment) && empty($changedSmtp)) {
-                foreach ($siteFields as $field) {
-                    if (isset($all[$field]) && $all[$field] !== '' && $all[$field] !== null) {
-                        $changedSite[] = $field;
-                    }
-                }
-                foreach ($paymentFields as $field) {
-                    if (isset($all[$field]) && $all[$field] !== '' && $all[$field] !== null) {
-                        $changedPayment[] = $field;
-                    }
-                }
-                foreach ($smtpFields as $field) {
-                    if (isset($all[$field]) && $all[$field] !== '' && $all[$field] !== null) {
-                        $changedSmtp[] = $field;
-                    }
-                }
-            }
-
-            // ═══════════════════════════════════════════════
-            // Site Settings
-            // ═══════════════════════════════════════════════
-            if (!empty($changedSite)) {
+            if ($changedSite !== []) {
                 AuditLogService::log(
                     LogAction::SITE_SETTINGS_CHANGED,
                     $user->id,
@@ -376,10 +342,7 @@ class AuditLogMiddleware
                 );
             }
 
-            // ═══════════════════════════════════════════════
-            // Payment Settings
-            // ═══════════════════════════════════════════════
-            if (!empty($changedPayment)) {
+            if ($changedPayment !== []) {
                 AuditLogService::log(
                     LogAction::PAYMENT_SETTINGS_CHANGED,
                     $user->id,
@@ -388,10 +351,7 @@ class AuditLogMiddleware
                 );
             }
 
-            // ═══════════════════════════════════════════════
-            // SMTP Settings
-            // ═══════════════════════════════════════════════
-            if (!empty($changedSmtp)) {
+            if ($changedSmtp !== []) {
                 AuditLogService::log(
                     LogAction::SMTP_SETTINGS_CHANGED,
                     $user->id,
@@ -399,94 +359,66 @@ class AuditLogMiddleware
                     severity: LogSeverity::CRITICAL
                 );
             }
-
         } catch (\Throwable $e) {
-            \Log::error('[AuditLog] logSettingsUpdate failed: ' . $e->getMessage());
+            \Log::error('[AuditLog] logSettingsUpdate failed: '.$e->getMessage());
         }
     }
 
-// app/Http/Controllers/Admin/AuditLogController.php
+    /**
+     * فیلدهایی که واقعاً تغییر کرده‌اند (مقایسه مقدار جدید با مقدار قبل از ذخیره)
+     */
+    private function diffFields(array $all, array $before, array $fields): array
+    {
+        $changed = [];
 
-public function show(AuditLog $auditLog)
-{
-    $auditLog->load('user');
-    
-    return response()->json([
-        'id' => $auditLog->id,
-        'severity' => [
-            'value' => $auditLog->severity->value,
-            'label' => $auditLog->severity->label(),
-            'badge_class' => $auditLog->severity->badgeClass(),
-        ],
-        'category' => [
-            'value' => $auditLog->category->value,
-            'label' => $auditLog->category->label(),
-            'icon' => $auditLog->category->icon(),
-        ],
-        'action' => [
-            'value' => $auditLog->action->value,
-            'label' => $auditLog->action->label(),
-        ],
-        'user' => $auditLog->user ? [
-            'id' => $auditLog->user->id,
-            'name' => $auditLog->user->name,
-            'email' => $auditLog->user->email,
-            'avatar' => $auditLog->user->avatar ?? null,
-            'is_admin' => $auditLog->user->isAdmin(),
-            'link' => route('admin.audit-logs.user-activity', $auditLog->user),
-        ] : null,
-        'ip_address' => $auditLog->ip_address,
-        'masked_ip' => $auditLog->masked_ip,
-        'user_agent' => $auditLog->user_agent,
-        'browser' => $this->parseBrowser($auditLog->user_agent),
-        'device_fingerprint' => $auditLog->device_fingerprint,
-        'url' => $auditLog->url,
-        'method' => $auditLog->method,
-        'payload' => $auditLog->payload,
-        'old_values' => $auditLog->old_values,
-        'new_values' => $auditLog->new_values,
-        'description' => $auditLog->description,
-        'reference' => $auditLog->reference_type && $auditLog->reference_id ? [
-            'type' => $auditLog->reference_type,
-            'id' => $auditLog->reference_id,
-            'label' => class_basename($auditLog->reference_type) . ' #' . $auditLog->reference_id,
-        ] : null,
-        'session_id' => $auditLog->session_id ? substr($auditLog->session_id, 0, 16) . '...' : null,
-        'created_at' => verta($auditLog->created_at)->format('Y/m/d H:i:s'),
-        'created_at_diff' => $auditLog->created_at->diffForHumans(),
-    ]);
-}
+        foreach ($fields as $field) {
+            if (! array_key_exists($field, $all)) {
+                continue;
+            }
 
-private function parseBrowser(?string $userAgent): array
-{
-    if (!$userAgent) return ['name' => 'Unknown', 'os' => 'Unknown', 'device' => 'Unknown'];
-    
-    $browser = 'Unknown';
-    $os = 'Unknown';
-    
-    if (str_contains($userAgent, 'Chrome')) $browser = 'Chrome';
-    elseif (str_contains($userAgent, 'Firefox')) $browser = 'Firefox';
-    elseif (str_contains($userAgent, 'Safari')) $browser = 'Safari';
-    elseif (str_contains($userAgent, 'Edge')) $browser = 'Edge';
-    
-    if (str_contains($userAgent, 'Windows')) $os = 'Windows';
-    elseif (str_contains($userAgent, 'Mac')) $os = 'macOS';
-    elseif (str_contains($userAgent, 'Linux')) $os = 'Linux';
-    elseif (str_contains($userAgent, 'Android')) $os = 'Android';
-    elseif (str_contains($userAgent, 'iPhone') || str_contains($userAgent, 'iPad')) $os = 'iOS';
-    
-    return [
-        'name' => $browser,
-        'os' => $os,
-        'device' => str_contains($userAgent, 'Mobile') ? 'Mobile' : 'Desktop',
-        'raw' => substr($userAgent, 0, 120) . (strlen($userAgent) > 120 ? '...' : ''),
-    ];
-}
+            $newValue = is_scalar($all[$field])
+                ? (string) $all[$field]
+                : json_encode($all[$field], JSON_UNESCAPED_UNICODE);
+
+            $oldValue = (string) ($before[$field] ?? '');
+
+            if ($newValue !== $oldValue) {
+                $changed[] = $field;
+            }
+        }
+
+        return $changed;
+    }
+
+    private function captureSettings(): array
+    {
+        try {
+            if (\Schema::hasTable('store_settings')) {
+                return \App\Models\StoreSetting::pluck('value', 'key')->toArray();
+            }
+        } catch (\Throwable) {
+            // اگه table نبود، مقایسه انجام نمی‌شود
+        }
+
+        return [];
+    }
 
     private function logErrorResponse(Request $request, Response $response): void
     {
         try {
-            $action = match($response->getStatusCode()) {
+            $status = $response->getStatusCode();
+            $path = strtolower($request->path());
+
+            // نادیده گرفتن 404 برای فایل‌های استاتیک و مسیرهای رایج ربات‌ها
+            // (جلوگیری از flood جدول audit_logs توسط اسکنرها)
+            if ($status === 404) {
+                if (preg_match('/\.(css|js|png|jpe?g|gif|webp|avif|ico|svg|woff2?|ttf|eot|map|txt|xml)$/i', $path)
+                    || preg_match('/(wp-|xmlrpc|\.env|\.git|\.svn|favicon|well-known|phpmyadmin|adminer)/i', $path)) {
+                    return;
+                }
+            }
+
+            $action = match ($status) {
                 403 => LogAction::MASS_403_ERRORS,
                 404 => LogAction::ABNORMAL_HTTP_REQUESTS,
                 500, 502, 503 => LogAction::EXCEPTION_THROWN,
@@ -497,14 +429,14 @@ private function parseBrowser(?string $userAgent): array
                 $action,
                 Auth::id(),
                 [
-                    'status_code' => $response->getStatusCode(),
+                    'status_code' => $status,
                     'url' => $request->fullUrl(),
                     'method' => $request->method(),
                 ],
-                severity: $response->getStatusCode() >= 500 ? LogSeverity::CRITICAL : LogSeverity::WARNING
+                severity: $status >= 500 ? LogSeverity::CRITICAL : LogSeverity::WARNING
             );
         } catch (\Throwable $e) {
-            \Log::error('[AuditLogMiddleware] logErrorResponse failed: ' . $e->getMessage());
+            \Log::error('[AuditLogMiddleware] logErrorResponse failed: '.$e->getMessage());
         }
     }
 }
