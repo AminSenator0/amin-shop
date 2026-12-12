@@ -27,20 +27,20 @@ class SecurityAlertService
             'auto_block' => 60,
         ],
         'admin_login_failed' => [
-            'threshold' => 3,
-            'window' => 5,
+            'threshold' => 5,
+            'window' => 10,
             'severity' => LogSeverity::CRITICAL,
             'alert_type' => 'admin_login_failed',
             'message' => ':count تلاش ناموفق ورود به پنل ادمین از IP :ip در :window دقیقه',
-            'auto_block' => 60,
+            'auto_block' => null, // فقط هشدار — هرگز ادمین خودش را بلاک نکن (brute-force با throttle روت بسته می‌شود)
         ],
         'login_multi_account' => [
-            'threshold' => 5,
-            'window' => 1,
+            'threshold' => 8,
+            'window' => 2,
             'severity' => LogSeverity::HIGH,
             'alert_type' => 'login_multi_account',
             'message' => ':count تلاش لاگین برای حساب‌های مختلف از IP :ip در :window دقیقه',
-            'auto_block' => 30,
+            'auto_block' => 15,
         ],
         'suspicious_admin_login' => [
             'threshold' => 1,
@@ -55,12 +55,12 @@ class SecurityAlertService
         // PASSWORD & ACCOUNT
         // ═══════════════════════════════════════════════
         'forgot_password' => [
-            'threshold' => 5,
+            'threshold' => 8,
             'window' => 5,
-            'severity' => LogSeverity::HIGH,
+            'severity' => LogSeverity::CRITICAL,
             'alert_type' => 'mass_forgot_password',
-            'message' => ':count درخواست فراموشی رمز از IP :ip در :window دقیقه',
-            'auto_block' => 30,
+            'message' => ':count درخواست ریست رمز از IP :ip در :window دقیقه',
+            'auto_block' => 15,
         ],
         'reset_password' => [
             'threshold' => 10,
