@@ -19,12 +19,12 @@ class SecurityAlertService
         // AUTH & LOGIN
         // ═══════════════════════════════════════════════
         'login_failed' => [
-            'threshold' => 5,           // ← از 10 به 5 تغییر کرد
-            'window' => 1,              // ← از 5 به 1 دقیقه
+            'threshold' => 8,
+            'window' => 1,
             'severity' => LogSeverity::CRITICAL,
             'alert_type' => 'mass_login_failed',
             'message' => ':count تلاش ورود ناموفق از IP :ip در :window دقیقه',
-            'auto_block' => 60,
+            'auto_block' => 30,
         ],
         'admin_login_failed' => [
             'threshold' => 5,
@@ -135,8 +135,7 @@ class SecurityAlertService
             'window' => 0,
             'severity' => LogSeverity::CRITICAL,
             'alert_type' => 'rate_limit_bypass',
-            'message' => 'عبور از Rate Limit توسط :user از IP :ip - URL: :url',
-            'auto_block' => 60,
+            'auto_block' => null, // فقط هشدار — روی پولینگ‌های قانونی پنل false-positive می‌سازد؛ هرگز نباید بلاک کند
         ],
         'abnormal_http' => [
             'threshold' => 20,
@@ -295,14 +294,15 @@ class SecurityAlertService
     {
         $emailsKey = "login_failed_emails:{$ip}";
         $emails = Cache::get($emailsKey, []);
-        
-        if (!in_array($email, $emails)) {
+
+        if (! in_array($email, $emails)) {
             $emails[] = $email;
-            Cache::put($emailsKey, $emails, now()->addMinutes(1));
+            Cache::put($emailsKey, $emails, now()->addMinutes(2));
         }
 
-        if (count($emails) >= 5) {
-            $rule = self::$rules['login_multi_account'];
+        $rule = self::$rules['login_multi_account'];
+
+        if (count($emails) >= $rule['threshold']) {
             self::createAlert($rule, $ip, null, [
                 'unique_emails' => $emails,
                 'count' => count($emails),
