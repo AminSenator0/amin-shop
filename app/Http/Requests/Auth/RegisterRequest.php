@@ -20,7 +20,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'phone' => ['nullable', new IranMobile, 'unique:'.User::class.',phone'],
+            'phone' => ['required', new IranMobile, 'unique:'.User::class.',phone'],
             // ✅ اضافه شد: regex انگلیسی-only
             'password' => ['required', 'confirmed', 'regex:/^[\x20-\x7E]+$/', Password::defaults()],
                         'terms' => ['accepted'],

@@ -58,8 +58,8 @@
             </div>
 
             <div>
-                <label for="phone" class="auth-label">شماره موبایل <span class="font-normal text-shop-muted">(اختیاری)</span></label>
-                <input id="phone" type="text" name="phone" value="{{ old('phone') }}" data-phone-input autocomplete="tel" placeholder="09121234567" class="auth-input !ps-4" dir="ltr" />
+                <label for="phone" class="auth-label">شماره موبایل</label>
+                <input id="phone" type="text" name="phone" value="{{ old('phone') }}" required data-phone-input autocomplete="tel" placeholder="09121234567" class="auth-input !ps-4" dir="ltr" />
                 @error('phone')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
             </div>
 
