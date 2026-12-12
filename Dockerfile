@@ -95,8 +95,8 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 RUN rm -f /etc/nginx/sites-enabled/default
 
 # تنظیم Nginx فروشگاه
+COPY docker/nginx/00-realip.conf /etc/nginx/conf.d/00-realip.conf
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
-
 
 # ---------- دسترسی‌ها و Autoload ----------
 RUN composer dump-autoload --optimize \
