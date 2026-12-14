@@ -406,11 +406,17 @@ class CartService
     public function restoreOnRetry(int $orderId): void
     {
         $order = \App\Models\Order::with('items.product')->find($orderId);
-        if (!$order || $order->payment_status !== \App\Enums\PaymentStatus::Pending->value) {
+
+        // فقط سفارش‌های پرداخت‌نشده را برگردان.
+        // ⚠️ قبلاً با PaymentStatus::Pending->value (رشته) مقایسه می‌شد در حالی که cast مدل
+        //    enum برمی‌گرداند → همیشه رد می‌شد. همچنین در مسیر خطا وضعیت قبلاً Failed شده،
+        //    پس باید Paid را رد کنیم، نه Pending را بخواهیم.
+        if (! $order || $order->payment_status === \App\Enums\PaymentStatus::Paid) {
             return;
         }
 
         $cart = [];
+        // ... بقیه متد بدون تغییر
         foreach ($order->items as $item) {
             $lineKey = $this->buildLineKey(
                 $item->product_id,

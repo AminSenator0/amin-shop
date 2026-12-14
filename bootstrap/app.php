@@ -18,7 +18,16 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
 
         // اعتماد به Proxy برای تشخیص صحیح HTTPS پشت ArvanCloud و Nginx
-$middleware->trustProxies(at: ['172.18.0.1']);
+        // 127.0.0.1/::1 → Nginx داخلی (fastcgi از همان سرور) | 172.16.0.0/12 → شبکه‌های Docker
+        // ⚠️ هرگز '*' نگذار: جعل X-Forwarded-By تمام rate limitها را بی‌اثر می‌کند
+        $middleware->trustProxies(at: ['127.0.0.1', '::1', '172.18.0.1', '172.16.0.0/12']);
+
+        // کال‌بک‌های درگاه از سمت سرور PSP می‌آیند (نه از فرم سایت) → نباید CSRF داشته باشند
+        // فقط همین دو مسیر، نه بیشتر
+        $middleware->validateCsrfTokens(except: [
+            'payment/callback',
+            'wallet/callback',
+        ]);
 
         // Middlewareهای وب
         $middleware->web(append: [
