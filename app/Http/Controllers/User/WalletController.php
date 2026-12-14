@@ -162,6 +162,11 @@ $deposit = WalletDeposit::query()
     ->where('authority', $authority)
     ->where('gateway', $this->gateway->walletGatewayFor($driver))
     ->first();
+
+if (! $deposit) {
+    return $failedRedirect();
+}
+
         try {
             $result = DB::transaction(function () use ($deposit, $success, $authority, $driver) {
                 $locked = WalletDeposit::lockForUpdate()->findOrFail($deposit->id);
