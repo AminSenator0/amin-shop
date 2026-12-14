@@ -36,6 +36,24 @@
             </div>
         </aside>
         <main class="user-main">
+                        @if(in_array(request()->query('payment_notice'), ['error', 'success', 'info'], true))
+                @php
+                    $paymentNotice = request()->query('payment_notice');
+                    $paymentNoticeText = [
+                        'error' => 'پرداخت لغو شد یا ناموفق بود.',
+                        'success' => 'پرداخت با موفقیت انجام شد.',
+                        'info' => 'این پرداخت قبلاً بررسی و ثبت شده است.',
+                    ][$paymentNotice];
+                    $paymentNoticeClass = $paymentNotice === 'error'
+                        ? 'border-red-300 bg-red-50 text-red-700'
+                        : ($paymentNotice === 'success'
+                            ? 'border-green-300 bg-green-50 text-green-700'
+                            : 'border-blue-300 bg-blue-50 text-blue-700');
+                @endphp
+                <div class="mb-4 rounded-2xl border px-4 py-3 text-sm {{ $paymentNoticeClass }}">
+                    {{ $paymentNoticeText }}
+                </div>
+            @endif
             @if(session('success'))
                 <div class="user-flash-success" role="status">
                     <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
