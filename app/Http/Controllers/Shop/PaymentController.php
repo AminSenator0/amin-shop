@@ -156,10 +156,8 @@ if ($authority === '' || ! $success) {
         $alreadyVerified = false;
 
         try {
-            DB::transaction(function () use ($presalePayment, $order, &$alreadyVerified) {
-                // ⚠️ قفل واقعی: رکورد باید داخل تراکنش و با lockForUpdate دوباره خوانده شود.
-                // قفلِ بیرون از تراکنش بی‌اثر است و callback های هم‌زمان می‌توانستند
-                // مبلغ را دوبار به presale_total_paid اضافه کنند.
+            DB::transaction(function () use ($presalePayment, &$alreadyVerified) {
+                // ۱) قفل رکورد پرداخت — فقط یک callback هم‌زمان می‌تواند رد شود
                 $locked = PresalePayment::lockForUpdate()->find($presalePayment->id);
 
                 if (! $locked) {
@@ -172,8 +170,15 @@ if ($authority === '' || ! $success) {
                     return;
                 }
 
-                // همیشه با authority خودِ PresalePayment وریفای شود،
-                // نه payment_authority سفارش (که ممکن است با درخواست‌های بعدی بازنویسی شده باشد)
+                // ۲) قفل سفارش هم در همین تراکنش — برای اقساط هم‌زمان یک سفارش:
+                //    محاسبه تکمیل/اقساط روی مدل قفل‌شده و مقدار تازه انجام می‌شود
+                $lockedOrder = \App\Models\Order::lockForUpdate()->find($locked->order_id);
+
+                if (! $lockedOrder) {
+                    throw new \RuntimeException('سفارش یافت نشد.');
+                }
+
+                // وریفای با authority خودِ PresalePayment، نه payment_authority سفارش
                 $verifyResult = $this->gateway->driverFor($locked->method)
                     ->verifyPayment($locked->authority, $locked->amount);
 
@@ -184,13 +189,13 @@ if ($authority === '' || ! $success) {
                     'verified_at' => now(),
                 ]);
 
-                $order->increment('presale_total_paid', $locked->amount);
-                $order->refresh();
+                $lockedOrder->increment('presale_total_paid', $locked->amount);
+                $lockedOrder->refresh();
 
-                $totalDue = $order->presaleTotalDue();
-                $paid = $order->presaleGoodsPaid();
+                $totalDue = $lockedOrder->presaleTotalDue();
+                $paid = $lockedOrder->presaleGoodsPaid();
                 if ($totalDue > 0 && $paid >= $totalDue) {
-                    $order->update([
+                    $lockedOrder->update([
                         'presale_status' => PresaleStatus::Completed->value,
                         'presale_completed_at' => now(),
                         'status' => OrderStatus::Paid,
@@ -198,7 +203,7 @@ if ($authority === '' || ! $success) {
                         'paid_at' => now(),
                     ]);
                 } elseif ($paid > 0) {
-                    $order->update([
+                    $lockedOrder->update([
                         'presale_status' => PresaleStatus::PartiallyPaid->value,
                         'payment_status' => PaymentStatus::PartiallyPaid,
                     ]);
@@ -207,6 +212,8 @@ if ($authority === '' || ! $success) {
         } catch (\RuntimeException $e) {
             return $this->paymentErrorRedirect($e->getMessage());
         }
+
+        // از catch به بعد (if ($alreadyVerified) ...) بدون هیچ تغییری بماند
 
 
         if ($alreadyVerified) {
