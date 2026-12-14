@@ -40,8 +40,8 @@ if ($driver instanceof JibitService) {
     // نام پارامتر در مستندات صریح نیست، پس هر دو حالت رایج پوشش داده شده.
     // فقط وضعیت‌های قطعی شکست (FAILED/EXPIRED) ناموفق ثبت می‌شوند؛
     // تشخیص نهایی موفقیت به verify خود درگاه سپرده می‌شود.
-    $authority = trim((string) $request->query('purchaseId', $request->query('orderId', '')));
-    $jibitStatus = strtoupper(trim((string) $request->query('status', '')));
+$authority = trim((string) $request->input('purchaseId', $request->input('orderId', $request->input('authority', ''))));
+$jibitStatus = strtoupper(trim((string) $request->input('status', '')));
     $success = $authority !== '' && ! in_array($jibitStatus, ['FAILED', 'EXPIRED'], true);
 } elseif ($driver instanceof \App\Services\ZibalService) {
     // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری

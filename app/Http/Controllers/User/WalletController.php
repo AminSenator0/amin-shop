@@ -142,8 +142,8 @@ if (! $driver) {
 
 if ($driver instanceof JibitService) {
     // مارکر gateway=jibit در آدرس کال‌بک، تشخیص درگاه را قطعی می‌کند.
-    $authority = trim((string) $request->query('purchaseId', $request->query('orderId', '')));
-    $jibitStatus = strtoupper(trim((string) $request->query('status', '')));
+$authority = trim((string) $request->input('purchaseId', $request->input('orderId', $request->input('authority', ''))));
+$jibitStatus = strtoupper(trim((string) $request->input('status', '')));
     $success   = $authority !== '' && ! in_array($jibitStatus, ['FAILED', 'EXPIRED'], true);
 } elseif ($driver instanceof ZibalService) {
     // مستندات زیبال: success=1 موفق، trackId شناسه پیگیری

@@ -34,16 +34,16 @@ class AuditLogMiddleware
         $callbackIsSuccess = false;
         if ($isPaymentCallback) {
             $callbackAuthority = (string) (
-                $request->query('Authority')
-                ?: $request->query('trackId')
-                ?: $request->query('purchaseId')
-                ?: $request->query('orderId')
+                $request->input('Authority')
+                ?: $request->input('trackId')
+                ?: $request->input('purchaseId')
+                ?: $request->input('orderId')
                 ?: ''
             );
 
-            $statusRaw = strtoupper((string) $request->query('status', ''));
-            $callbackIsSuccess = $request->query('Status') === 'OK'
-                || $request->query('success') === '1'
+            $statusRaw = strtoupper((string) $request->input('status', ''));
+            $callbackIsSuccess = $request->input('Status') === 'OK'
+                || $request->input('success') === '1'
                 || in_array($statusRaw, ['READY_TO_VERIFY', 'SUCCESS', 'SUCCESSFUL'], true);
         }
 
