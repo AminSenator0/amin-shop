@@ -527,7 +527,7 @@ if (! $this->gateway->isConfigured()) {
         } catch (\RuntimeException $e) {
              \Illuminate\Support\Facades\Log::warning('Gateway request failed for order '.$order->order_number.': '.$e->getMessage());
             $this->orders->markPaymentFailed($order->fresh(), $e->getMessage());
-            $this->cart->restoreFromOrder($order->fresh());
+                        $this->cart->restoreOnRetry($order->id);
 
             if ($order->coupon_code) {
                 try {
