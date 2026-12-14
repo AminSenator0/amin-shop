@@ -173,7 +173,8 @@ class JibitService
             $maxWage = (int) floor($amountRials * self::MAX_WAGE_PERCENT);
 
             return min($wage, $maxWage);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Jibit] fee quote failed, wage=0: '.$e->getMessage());
             return 0;
         }
     }

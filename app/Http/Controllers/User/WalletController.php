@@ -193,7 +193,11 @@ if (! $deposit) {
                 $this->wallets->credit(
                     $locked->wallet,
                     (int) $locked->amount,
-                    WalletReferenceType::ZarinpalDeposit,
+                                        match (true) {
+                        $driver instanceof ZibalService => WalletReferenceType::ZibalDeposit,
+                        $driver instanceof JibitService  => WalletReferenceType::JibitDeposit,
+                        default                          => WalletReferenceType::ZarinpalDeposit,
+                    },
                     $locked->id,
                    'شارژ کیف پول ('.$this->gateway->labelFor($driver).')',
                 );

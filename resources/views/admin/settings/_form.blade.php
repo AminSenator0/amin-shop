@@ -887,9 +887,11 @@
             <div class="mt-8 border-t border-zinc-200 pt-6">
                 <p class="admin-field-label mb-2">درگاه جیبیت (Jibit)</p>
 
-                @if(!empty($settings['jibit_api_key']) && !empty($settings['jibit_secret_key']))
+                @if($settings['jibit_keys_configured'] ?? false)
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-800">
-                        کلیدهای جیبیت ثبت شده است — درگاه آماده استفاده است.
+                        کلیدهای جیبیت ثبت شده است
+                        <span class="text-emerald-600 text-xs">(API: {{ $settings['jibit_api_key_masked'] ?? '' }} — Secret: {{ $settings['jibit_secret_key_masked'] ?? '' }})</span>
+                        — درگاه آماده استفاده است.
                     </div>
                 @else
                     <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900">
@@ -905,12 +907,12 @@
                             type="text"
                             name="jibit_api_key"
                             id="jibit_api_key"
-                            value="{{ old('jibit_api_key', $settings['jibit_api_key'] ?? '') }}"
+                            value=""
                             class="admin-input w-full font-mono text-sm text-left"
                             dir="ltr"
                             maxlength="200"
                             autocomplete="off"
-                            placeholder="aYPFphbbJF"
+                            placeholder="{{ ($settings['jibit_api_key_set'] ?? false) ? 'کلید ثبت شده — برای تغییر، مقدار جدید وارد کنید' : 'aYPFphbbJF' }}"
                         >
                         @error('jibit_api_key')<p class="admin-field-error">{{ $message }}</p>@enderror
                     </div>
@@ -921,14 +923,14 @@
                             type="password"
                             name="jibit_secret_key"
                             id="jibit_secret_key"
-                            value="{{ old('jibit_secret_key', $settings['jibit_secret_key'] ?? '') }}"
+                            value=""
                             class="admin-input w-full font-mono text-sm text-left"
                             dir="ltr"
                             maxlength="500"
                             autocomplete="new-password"
-                            placeholder="••••••••"
+                            placeholder="{{ ($settings['jibit_secret_key_set'] ?? false) ? '•••••••• (ثبت شده)' : '••••••••' }}"
                         >
-                        <p class="admin-field-hint">کلید محرمانه است؛ فقط در صورت تغییر مقدار جدید وارد کنید.</p>
+                        <p class="admin-field-hint">اگر مقداری وارد نکنید، کلید قبلی حفظ می‌شود.</p>
                         @error('jibit_secret_key')<p class="admin-field-error">{{ $message }}</p>@enderror
                     </div>
 

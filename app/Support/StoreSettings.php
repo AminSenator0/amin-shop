@@ -958,6 +958,21 @@ public static function zibalSandbox(): bool
         $settings['online_gateway'] = self::onlineGateway();
 $settings['zibal_merchant_id'] = self::zibalMerchantId();
 $settings['zibal_sandbox'] = self::zibalSandbox() ? '1' : '0';
+        // ── جیبیت: مقدار واقعی هرگز به فرم برنمی‌گردد (فقط وضعیت + نسخه ماسک‌شده) ──
+        $jibitApiKey = trim((string) self::get('jibit_api_key', ''));
+        $jibitSecret = trim((string) self::get('jibit_secret_key', ''));
+
+        $settings['jibit_api_key']    = '';
+        $settings['jibit_api_key_masked'] = $jibitApiKey !== '' ? substr($jibitApiKey, 0, 4).'…'.substr($jibitApiKey, -3) : '';
+        $settings['jibit_api_key_set']     = $jibitApiKey !== '';
+
+        $settings['jibit_secret_key'] = '';
+        $settings['jibit_secret_key_masked'] = $jibitSecret !== '' ? substr($jibitSecret, 0, 4).'…'.substr($jibitSecret, -3) : '';
+        $settings['jibit_secret_key_set']    = $jibitSecret !== '';
+
+        $settings['jibit_keys_configured'] = $jibitApiKey !== '' && $jibitSecret !== '';
+        $settings['jibit_base_url']          = trim((string) self::get('jibit_base_url', ''));
+        $settings['jibit_pass_fee_to_customer'] = filter_var(self::get('jibit_pass_fee_to_customer', '0'), FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
         $storedCallbackBase = trim((string) (StoreSetting::query()->where('key', 'zarinpal_callback_base_url')->value('value') ?? ''));
         $settings['zarinpal_callback_base_url'] = $storedCallbackBase;
         $settings['zarinpal_callback_url'] = self::zarinpalCallbackUrl();

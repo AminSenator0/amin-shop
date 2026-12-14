@@ -149,7 +149,11 @@ public function __construct(
 $driver = $this->gateway->driver();
 
 // حداقل مبلغ هر درگاه طبق مستندات: زیبال ۱٬۰۰۰ ریال / زرین‌پال ۱۰٬۰۰۰ ریال
-$minRials = $driver instanceof ZibalService ? 1000 : 10000;
+$minRials = match (true) {
+    $driver instanceof ZibalService => 1000,
+    $driver instanceof JibitService  => 5000,
+    default                          => 10000,
+};
 
 if ($driver->amountInRials($amount) < $minRials) {
     throw new \RuntimeException('مبلغ پست اضافی برای پرداخت آنلاین کمتر از حد مجاز درگاه است؛ لطفاً با کیف پول پرداخت کنید.');

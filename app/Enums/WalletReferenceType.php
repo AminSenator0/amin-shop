@@ -4,7 +4,9 @@ namespace App\Enums;
 
 enum WalletReferenceType: string
 {
-    case ZarinpalDeposit = 'zarinpal_deposit';
+        case ZarinpalDeposit = 'zarinpal_deposit';
+    case ZibalDeposit      = 'zibal_deposit';
+    case JibitDeposit      = 'jibit_deposit';
     case C2CDeposit      = 'c2c_deposit';
     case OrderPayment    = 'order_payment';
     case OrderRefund     = 'order_refund';
@@ -20,6 +22,8 @@ enum WalletReferenceType: string
     {
         return match($this) {
             self::ZarinpalDeposit   => 'شارژ زرین‌پال',
+            self::ZibalDeposit      => 'شارژ زیبال',
+            self::JibitDeposit      => 'شارژ جیبیت',
             self::C2CDeposit        => 'شارژ کارت به کارت',
             self::OrderPayment      => 'پرداخت سفارش',
             self::OrderRefund       => 'بازگشت وجه',
