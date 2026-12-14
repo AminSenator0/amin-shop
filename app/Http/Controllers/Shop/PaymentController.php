@@ -142,9 +142,7 @@ if ($authority === '' || ! $success) {
     /**
      * مدیریت Callback پیش‌فروش (پرداخت بیعانه/قسط).
      */
-    /**
-     * مدیریت Callback پیش‌فروش (پرداخت بیعانه/قسط).
-     */
+ 
     private function handlePresaleCallback(PresalePayment $presalePayment)
     {
         $order = \App\Models\Order::find($presalePayment->order_id);
