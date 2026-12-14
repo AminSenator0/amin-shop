@@ -209,7 +209,26 @@
         </aside>
     </div>
     @endif
-
+    @if(in_array(request()->query('payment_notice'), ['error', 'success', 'info'], true))
+        @php
+            $paymentNotice = request()->query('payment_notice');
+            $paymentNoticeText = [
+                'error' => 'پرداخت لغو شد یا ناموفق بود.',
+                'success' => 'پرداخت با موفقیت انجام شد.',
+                'info' => 'این پرداخت قبلاً بررسی و ثبت شده است.',
+            ][$paymentNotice];
+            $paymentNoticeClass = $paymentNotice === 'error'
+                ? 'border-red-300 bg-red-50 text-red-700'
+                : ($paymentNotice === 'success'
+                    ? 'border-green-300 bg-green-50 text-green-700'
+                    : 'border-blue-300 bg-blue-50 text-blue-700');
+        @endphp
+        <div class="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="rounded-2xl border px-4 py-3 text-sm {{ $paymentNoticeClass }}">
+                {{ $paymentNoticeText }}
+            </div>
+        </div>
+    @endif
     @if(session('success'))
         <div class="{{ $isShoppingFlow ? 'shop-toast shop-toast-success' : 'mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8' }}" @if($isShoppingFlow) x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)" @endif>
             <div class="{{ $isShoppingFlow ? '' : 'rounded-2xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-700' }}">{{ session('success') }}</div>
