@@ -53,7 +53,7 @@ class JibitService
             amountRials: $this->amountInRials($customAmountToman ?? (int) $order->gatewayPayable()),
             description: "سفارش {$order->order_number}",
             callbackUrl: $this->orderCallbackUrl(),
-            clientReferenceNumber: (string) $order->order_number,
+           clientReferenceNumber: $order->order_number.'-'.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(6)),
             mobile: $mobile ? (string) $mobile : null,
         );
     }
@@ -70,7 +70,7 @@ class JibitService
             amountRials: $this->amountInRials((int) $deposit->amount),
             description: 'شارژ کیف پول',
             callbackUrl: $this->walletCallbackUrl(),
-            clientReferenceNumber: 'WALLET-'.$deposit->id,
+           clientReferenceNumber: 'WALLET-'.$deposit->id.'-'.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(6)),
             mobile: $deposit->user?->phone ? (string) $deposit->user->phone : null,
         );
     }

@@ -96,8 +96,8 @@ Route::get('/track-order', [OrderTrackingController::class, 'show'])->name('orde
 Route::post('/newsletter', [NewsletterController::class, 'subscribe'])->middleware('throttle:5,1')->name('newsletter.subscribe');
 Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
 Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
-Route::get('/payment/callback', [PaymentController::class, 'callback'])->name('payment.callback');
-Route::get('/wallet/callback', [\App\Http\Controllers\User\WalletController::class, 'callback'])->name('wallet.callback');
+Route::match(['get', 'post'], '/payment/callback', [PaymentController::class, 'callback'])->name('payment.callback');
+Route::match(['get', 'post'], '/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
 Route::get('/sitemap.xml', function () {
     $categories = Category::where('is_active', true)->get();
     $products = Product::where('is_active', true)->get();
