@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
+        // جلوگیری از جایگزینی نشست مرورگر در بازگشت POST جیبیت
+        $middleware->prepend(\App\Http\Middleware\PreserveJibitSessionCookie::class);
         // اعتماد به Proxy برای تشخیص صحیح HTTPS پشت ArvanCloud و Nginx
         // 127.0.0.1/::1 → Nginx داخلی (fastcgi از همان سرور) | 172.16.0.0/12 → شبکه‌های Docker
         // ⚠️ هرگز '*' نگذار: جعل X-Forwarded-By تمام rate limitها را بی‌اثر می‌کند
