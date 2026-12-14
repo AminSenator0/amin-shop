@@ -188,42 +188,41 @@ class JibitService
 
         $result = $this->request('post', '/v3/purchases/'.$purchaseId.'/verify');
 
-        $status = (string) ($result['status'] ?? 'UNKNOWN');
+        $status = (string) ($result['status'] ?? '');
 
-        // طبق مستندات: SUCCESSFUL = موفق، ALREADY_VERIFIED = قبلاً تایید شده
-        if ($status === 'FAILED') {
-            throw new \RuntimeException('تایید پرداخت ناموفق بود و مبلغ به حساب پرداخت‌کننده برمی‌گردد.');
-        }
+        // فقط این دو وضعیت مجازند — هر مقدار دیگری (از جمله خالی/ناشناخته) رد می‌شود
+        if (! in_array($status, ['SUCCESSFUL', 'ALREADY_VERIFIED'], true)) {
+            $messages = [
+                'FAILED'         => 'تایید پرداخت ناموفق بود و مبلغ به حساب پرداخت‌کننده برمی‌گردد.',
+                'NOT_VERIFIABLE' => 'این پرداخت آماده تایید نیست (NOT_VERIFIABLE).',
+                'UNKNOWN'        => 'نتیجه تایید نامشخص است (UNKNOWN)؛ لطفاً کمی بعد دوباره تلاش کنید.',
+            ];
 
-        if ($status === 'NOT_VERIFIABLE') {
-            throw new \RuntimeException('این پرداخت آماده تایید نیست (NOT_VERIFIABLE).');
-        }
-
-        if ($status === 'UNKNOWN') {
-            throw new \RuntimeException('نتیجه تایید نامشخص است (UNKNOWN)؛ لطفاً کمی بعد دوباره تلاش کنید.');
+            throw new \RuntimeException($messages[$status] ?? "وضعیت تایید پرداخت نامعتبر است ({$status}).");
         }
 
         $alreadyVerified = $status === 'ALREADY_VERIFIED';
 
-        $details = $alreadyVerified ? $this->purchaseDetails($purchaseId) : null;
+        // جزئیات خرید برای هر دو حالت لازم است: کنترل مبلغ + شماره کارت/RRN
+        // ⚠️ fail-closed: اگر جزئیات دریافت نشد، پرداخت تایید نمی‌شود (امنیت مبلغ)
+        $details = $this->purchaseDetails($purchaseId);
 
-        // کنترل مبلغ (اگر جزئیات خرید در دسترس باشد)
-        if (! $alreadyVerified
-            && $expectedAmountRials !== null
-            && $expectedAmountRials >= 1
-            && $details !== null
+        if ($details === null) {
+            throw new \RuntimeException('دریافت جزئیات خرید از جیبیت ناموفق بود؛ پرداخت برای اطمینان تایید نشد. لطفاً دوباره تلاش کنید.');
+        }
+
+        if ($expectedAmountRials !== null && $expectedAmountRials >= 1
             && (int) ($details['amount'] ?? 0) !== $expectedAmountRials) {
             throw new \RuntimeException('مغایرت مبلغ پرداخت‌شده با مبلغ سفارش.');
         }
 
         return [
             'code'             => $alreadyVerified ? 201 : 100,
-            'ref_id'           => $details['pspRrn'] ?? ('JBT-'.$purchaseId),
+            'ref_id'           => (string) ($details['pspRrn'] ?? ('JBT-'.$purchaseId)),
             'card_pan'         => $details['pspMaskedCardNumber'] ?? null,
             'already_verified' => $alreadyVerified,
         ];
     }
-
     /**
      * دریافت جزئیات خرید (شماره کارت پنهان‌شده، مبلغ، شاپرک RRN) —
      * در صورت خطا، null برمی‌گردد تا جریان تایید مختل نشود.
