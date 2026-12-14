@@ -188,23 +188,27 @@ if ($driver->amountInRials($amount) < $minRials) {
      */
     public function markPaidFromZarinpal(PresaleExtraShipping $extraShipping): bool
     {
-        if ($extraShipping->isPaid()) {
-            return false;
-        }
+        // قفل واقعی داخل تراکنش — چک وضعیت و آپدیت باید اتمیک باشند
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($extraShipping) {
+            $locked = PresaleExtraShipping::lockForUpdate()->find($extraShipping->id);
 
-       // ستون method رکورد، درگاه واقعی پرداخت را دارد
-$verify = $this->gateway->driverFor($extraShipping->method)
-    ->verifyPayment((string) $extraShipping->authority, (int) $extraShipping->amount);
+            if (! $locked || $locked->isPaid()) {
+                return false;
+            }
 
-        $extraShipping->update([
-            'status' => PresaleExtraShipping::STATUS_PAID,
-            'ref_id' => (string) $verify['ref_id'],
-            'paid_at' => now(),
-        ]);
+            // ستون method رکورد، درگاه واقعی پرداخت را دارد
+            $verify = $this->gateway->driverFor($locked->method)
+                ->verifyPayment((string) $locked->authority, (int) $locked->amount);
 
-        return true;
+            $locked->update([
+                'status' => PresaleExtraShipping::STATUS_PAID,
+                'ref_id' => (string) $verify['ref_id'],
+                'paid_at' => now(),
+            ]);
+
+            return true;
+        });
     }
-
     public function markFailed(PresaleExtraShipping $extraShipping, string $reason): void
     {
         if ($extraShipping->status === PresaleExtraShipping::STATUS_PENDING) {

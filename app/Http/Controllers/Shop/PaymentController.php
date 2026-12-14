@@ -64,9 +64,8 @@ if ($authority === '' || ! $success) {
     return redirect()->route('home')->with('error', 'درگاه پرداخت پیکربندی نشده است.');
 }
 
-        // ─── بررسی پیش‌فروش اول ─────────────────────────────
-        $presalePayment = PresalePayment::where('authority', $authority)->lockForUpdate()->first();
-
+        // تشخیص مسیر پیش‌فروش (بدون قفل — قفل واقعی داخل handlePresaleCallback انجام می‌شود)
+        $presalePayment = PresalePayment::where('authority', $authority)->first();
         if ($presalePayment) {
             return $this->handlePresaleCallback($presalePayment);
         }
@@ -158,27 +157,37 @@ if ($authority === '' || ! $success) {
 
         try {
             DB::transaction(function () use ($presalePayment, $order, &$alreadyVerified) {
-                if ($presalePayment->status === 'verified') {
+                // ⚠️ قفل واقعی: رکورد باید داخل تراکنش و با lockForUpdate دوباره خوانده شود.
+                // قفلِ بیرون از تراکنش بی‌اثر است و callback های هم‌زمان می‌توانستند
+                // مبلغ را دوبار به presale_total_paid اضافه کنند.
+                $locked = PresalePayment::lockForUpdate()->find($presalePayment->id);
+
+                if (! $locked) {
+                    throw new \RuntimeException('رکورد پرداخت پیش‌فروش یافت نشد.');
+                }
+
+                if ($locked->status === 'verified') {
                     $alreadyVerified = true;
 
                     return;
                 }
 
-                // ⚠️ همیشه با authority خودِ PresalePayment وریفای شود،
+                // همیشه با authority خودِ PresalePayment وریفای شود،
                 // نه payment_authority سفارش (که ممکن است با درخواست‌های بعدی بازنویسی شده باشد)
-                $verifyResult = $this->gateway->driverFor($presalePayment->method)
-    ->verifyPayment($presalePayment->authority, $presalePayment->amount);
+                $verifyResult = $this->gateway->driverFor($locked->method)
+                    ->verifyPayment($locked->authority, $locked->amount);
 
-                $presalePayment->update([
+                $locked->update([
                     'status' => 'verified',
                     'ref_id' => $verifyResult['ref_id'],
                     'paid_at' => now(),
                     'verified_at' => now(),
                 ]);
 
-                $order->increment('presale_total_paid', $presalePayment->amount);
+                $order->increment('presale_total_paid', $locked->amount);
+                $order->refresh();
 
-                 $totalDue = $order->presaleTotalDue();
+                $totalDue = $order->presaleTotalDue();
                 $paid = $order->presaleGoodsPaid();
                 if ($totalDue > 0 && $paid >= $totalDue) {
                     $order->update([
@@ -198,6 +207,7 @@ if ($authority === '' || ! $success) {
         } catch (\RuntimeException $e) {
             return $this->paymentErrorRedirect($e->getMessage());
         }
+
 
         if ($alreadyVerified) {
             return redirect()
