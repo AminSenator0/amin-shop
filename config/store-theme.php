@@ -99,8 +99,8 @@ return [
         'border_lighten' => 0.72,
         'on_hero_lighten' => 0.88,
 
-        'text_mix_weight' => 0.08,
-        'muted_mix_weight' => 0.12,
+'text_mix_weight' => 0.0,
+'muted_mix_weight' => 0.0,
     ],
 ],
 
