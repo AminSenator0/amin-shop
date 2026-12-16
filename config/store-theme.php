@@ -85,7 +85,7 @@ return [
     'accent' => '#4B1D5F',
 
     'derivation' => [
-        'surface' => '#C9A0DC',
+        'surface' => '#a904f5',
         'text_base' => '#36213D',
         'muted_base' => '#694778',
     ],
