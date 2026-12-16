@@ -82,7 +82,7 @@ return [
     'name' => 'بنفش سلطنتی',
     'description' => 'بنفش سلطنتی در کنار صورتی روشن؛ لوکس، لطیف و مدرن',
     'primary' => '#4B1D5F',
-    'accent' => '#8E5BC6',
+    'accent' => '#F7D6E6',
 
     'derivation' => [
         'surface' => '#F7D6E6',
