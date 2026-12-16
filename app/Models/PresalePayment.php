@@ -33,11 +33,10 @@ class PresalePayment extends Model
     public const STATUS_VERIFIED = 'verified';
     public const STATUS_FAILED = 'failed';
 
-    public function order(): BelongsTo
-    {
-        return $this->belongsTo(PresaleOrder::class, 'presale_order_id');
-    }
-
+public function order(): BelongsTo
+{
+    return $this->belongsTo(Order::class, 'order_id');
+}
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
