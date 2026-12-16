@@ -81,7 +81,7 @@ return [
 'royal_purple' => [
     'name' => 'بنفش سلطنتی',
     'description' => 'بنفش سلطنتی در کنار صورتی روشن؛ لوکس، لطیف و مدرن',
-    'primary' => '#4B1D5F',
+    'primary' => '#F7D6E6',
     'accent' => '#8E5BC6',
 
     'derivation' => [
