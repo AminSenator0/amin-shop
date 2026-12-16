@@ -1703,6 +1703,11 @@
         @apply block leading-tight;
     }
 
+    .home-hero-title-solid {
+    color: #FFFFFF;
+    background-image: none;
+    -webkit-text-fill-color: #FFFFFF;
+}
     .home-hero-desc {
         @apply mt-5 max-w-lg text-base leading-8 text-shop-on-hero/85 sm:text-[1.05rem];
     }

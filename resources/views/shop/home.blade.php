@@ -127,9 +127,13 @@
                 </span>
 
                 <h1 id="home-hero-title" class="home-hero-title">
-                    @foreach($taglineLines as $line)
-                        <span class="text-gradient home-hero-title-line">{{ $line }}</span>
-                    @endforeach
+@foreach($taglineLines as $line)
+    <span class="{{ ($store['color_preset'] ?? '') === 'royal_pink'
+        ? 'home-hero-title-line home-hero-title-solid'
+        : 'text-gradient home-hero-title-line' }}">
+        {{ $line }}
+    </span>
+@endforeach
                 </h1>
 
                 <p class="home-hero-desc">
