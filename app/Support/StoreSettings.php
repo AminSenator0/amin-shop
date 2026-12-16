@@ -775,6 +775,20 @@ public static function zibalSandbox(): bool
     {
         return config('store-theme.derivation', []);
     }
+        /**
+     * قواعد مشتق‌سازی برای یک جفت رنگ: پیش‌فرض‌های سراسری + بازنویسی اختصاصیِ preset.
+     * هر preset می‌تواند کلید 'derivation' با هر زیرمجموعه‌ای از قواعد داشته باشد
+     * (مثلاً فقط 'surface' یا 'text_base' مخصوص خودش)؛ بقیه از سراسری می‌آید.
+     */
+    public static function derivationRulesFor(string $primary, string $accent): array
+    {
+        $rules = self::derivationRules();
+
+        $presetId = self::resolveColorPresetId($primary, $accent);
+        $preset = self::colorPresets()[$presetId] ?? [];
+
+        return array_merge($rules, (array) ($preset['derivation'] ?? []));
+    }
 
     /** @return array{primary: string, accent: string} */
     public static function colorsFromPreset(string $presetId): array
@@ -838,8 +852,7 @@ public static function zibalSandbox(): bool
     {
         $primary = self::normalizeHex($primary);
         $accent = self::normalizeHex($accent);
-        $rules = self::derivationRules();
-
+                $rules = self::derivationRulesFor($primary, $accent);
         $primaryDark = self::darkenHex($primary, (float) ($rules['primary_dark_darken'] ?? 0.25));
         $primaryDeeper = self::darkenHex($primary, (float) ($rules['primary_deeper_darken'] ?? 0.42));
 
