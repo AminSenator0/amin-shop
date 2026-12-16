@@ -90,7 +90,6 @@ return [
         'muted_base' => '#8E5BC6',
     ],
 ],
-
         'cream_gold' => [
             'name' => 'کرم طلایی',
             'description' => 'کرم روشن با جزئیات قهوه‌ای تیره',
