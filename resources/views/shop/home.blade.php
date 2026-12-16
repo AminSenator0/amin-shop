@@ -128,7 +128,7 @@
 
                 <h1 id="home-hero-title" class="home-hero-title">
 @foreach($taglineLines as $line)
-    <span class="{{ ($store['color_preset'] ?? '') === 'royal_pink'
+    <span class="{{ \App\Support\StoreSettings::resolveColorPresetId() === 'royal_pink'
         ? 'home-hero-title-line home-hero-title-solid'
         : 'text-gradient home-hero-title-line' }}">
         {{ $line }}
