@@ -79,13 +79,13 @@ return [
         ],
 
 'royal_purple' => [
-    'name' => 'صورتی سلطنتی',
-    'description' => 'ترکیب صورتی لطیف و بنفش سلطنتی؛ ظریف، لوکس و چشم‌نواز',
+    'name' => 'رز سلطنتی',
+    'description' => 'ترکیب رز صورتی و بنفش سلطنتی؛ شیک، گرم و خاص',
     'primary' => '#E59CC6',
     'accent' => '#4B1D5F',
 
     'derivation' => [
-        'surface' => '#FFF1F7',
+        'surface' => '#C9A0DC',
         'text_base' => '#4B1D5F',
         'muted_base' => '#8E5BC6',
     ],
