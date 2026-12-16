@@ -84,11 +84,11 @@ return [
     'primary' => '#4B1D5F',
     'accent' => '#8E5BC6',
 
-    'derivation' => [
-        'surface' => '#F7D6E6',
-        'text_base' => '#4B1D5F',
-        'muted_base' => '#8E5BC6',
-    ],
+'derivation' => [
+    'surface' => '#F7D6E6',
+    'text_base' => '#4B1D5F',
+    'muted_base' => '#8E5BC6',
+],
 ],
         'cream_gold' => [
             'name' => 'کرم طلایی',
