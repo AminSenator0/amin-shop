@@ -86,7 +86,7 @@ return [
 
     'derivation' => [
         'surface' => '#C9A0DC',
-        'text_base' => '#4B1D5F',
+        'text_base' => '#0f0314',
         'muted_base' => '#8E5BC6',
     ],
 ],
