@@ -78,18 +78,31 @@ return [
             ],
         ],
 
+
 'royal_pink' => [
     'name' => 'رز سلطنتی',
-    'description' => 'صورتی رز با جزئیات بنفش ملایم؛ شیک، لطیف و چشم‌نواز',
+    'description' => 'ترکیب صورتی رز با طیف گرم و عمیق آلویی؛ لطیف، لوکس و هماهنگ',
     'primary' => '#E59CC6',
-    'accent' => '#4B1D5F',
-
+    'accent' => '#743B5B',
     'derivation' => [
-        'surface' => '#C9A0DC',
-        'text_base' => '#36213D',
-        'muted_base' => '#694778',
+        'surface' => '#FFF7FB',
+        'text_base' => '#38232F',
+        'muted_base' => '#806477',
+
+        'primary_hover_darken' => 0.12,
+        'primary_dark_darken' => 0.25,
+        'primary_deeper_darken' => 0.42,
+
+        'accent_hover_darken' => 0.10,
+        'background_lighten' => 0.88,
+        'border_lighten' => 0.72,
+        'on_hero_lighten' => 0.88,
+
+        'text_mix_weight' => 0.08,
+        'muted_mix_weight' => 0.12,
     ],
 ],
+
         'cream_gold' => [
             'name' => 'کرم طلایی',
             'description' => 'کرم روشن با جزئیات قهوه‌ای تیره',
