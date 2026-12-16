@@ -80,6 +80,7 @@ return [
 
 
 
+
 'royal_pink' => [
     'name' => 'رز سلطنتی',
     'description' => 'ترکیب صورتی رز با طیف گرم و عمیق آلویی؛ لطیف، لوکس و هماهنگ',
@@ -103,6 +104,7 @@ return [
         'muted_mix_weight' => 0.12,
     ],
 ],
+
 
 
         'cream_gold' => [
