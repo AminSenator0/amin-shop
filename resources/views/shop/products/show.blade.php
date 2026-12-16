@@ -81,6 +81,9 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
     $hasSizeChart = $product->hasSizeChart();
     $defaultTab = $hasDescription ? 'description' : ($hasSizeChart ? 'size-chart' : ($hasSpecs ? 'specs' : 'reviews'));
     $cartQty = app(\App\Services\CartService::class)->quantityFor($product->id);
+        $addedToCart = session('cart_added');
+    $addedToCart = ($addedToCart && (int) ($addedToCart['product_id'] ?? 0) === (int) $product->id) ? $addedToCart : null;
+    $addedImage = $product->image ? product_image_url($product->image, $product->id) : null;
 @endphp
 
 <div
@@ -402,6 +405,84 @@ $schemaProduct = array_filter($schemaProduct, fn($v) => $v !== null);
         </div>
     @endif
 </div>
+{{-- ═══ برگه‌ی «به سبد اضافه شد» (دیجی‌کالا-استایل) ═══ --}}
+@if($addedToCart)
+<div
+    x-data="{ open: true }"
+    x-init="document.body.classList.add('overflow-hidden')"
+    @keydown.escape.window="open = false; document.body.classList.remove('overflow-hidden')"
+    x-show="open"
+    x-cloak
+    class="fixed inset-0 z-[90] flex items-end justify-center md:items-center"
+    role="dialog"
+    aria-modal="true"
+    aria-label="محصول به سبد خرید اضافه شد"
+>
+    {{-- پس‌زمینه تیره --}}
+    <div
+        class="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        x-show="open"
+        x-transition.opacity
+        @click="open = false; document.body.classList.remove('overflow-hidden')"
+    ></div>
+
+    {{-- خود برگه --}}
+    <div
+        x-show="open"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="translate-y-full opacity-70 md:translate-y-6 md:scale-95"
+        x-transition:enter-end="translate-y-0 opacity-100 md:translate-y-0 md:scale-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="translate-y-0 opacity-100"
+        x-transition:leave-end="translate-y-full opacity-0"
+        class="relative w-full bg-white p-5 pb-7 shadow-2xl ring-1 ring-black/5 rounded-t-3xl md:max-w-md md:rounded-3xl md:pb-5"
+    >
+        {{-- دستگیره (موبایل) --}}
+        <div class="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 md:hidden"></div>
+
+        <div class="flex items-center gap-3">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+            </span>
+            <div class="min-w-0">
+                <p class="text-sm font-black text-zinc-900">به سبد خرید اضافه شد</p>
+                <p class="mt-0.5 text-xs text-zinc-500">{{ to_persian_digits((int) $addedToCart['quantity']) }} عدد در سبد شما</p>
+            </div>
+            <button
+                type="button"
+                class="mr-auto rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600"
+                @click="open = false; document.body.classList.remove('overflow-hidden')"
+                aria-label="بستن"
+            >
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="mt-4 flex items-center gap-3 rounded-2xl bg-zinc-50 p-3 ring-1 ring-zinc-100">
+            @if($addedImage)
+                <img src="{{ $addedImage }}" alt="{{ $product->name }}" class="h-14 w-14 rounded-xl object-cover ring-1 ring-zinc-200">
+            @endif
+            <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-zinc-800">{{ $product->name }}</p>
+                <p class="mt-0.5 text-xs text-zinc-500">{{ format_price($product->price) }}</p>
+            </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3">
+            <a href="{{ route('cart.index') }}" class="btn-primary inline-flex items-center justify-center gap-2 !py-3 text-sm">
+                مشاهده سبد خرید
+            </a>
+            <button
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-3 text-sm font-bold text-zinc-700 transition hover:bg-zinc-200"
+                @click="open = false; document.body.classList.remove('overflow-hidden')"
+            >
+                ادامه خرید
+            </button>
+        </div>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')

@@ -34,7 +34,12 @@ class CartController extends Controller
 
         ShoppingFlow::activate();
 
-        return back()->with('success', 'محصول به سبد خرید اضافه شد.');
+        return back()
+            ->with('success', 'محصول به سبد خرید اضافه شد.')
+            ->with('cart_added', [
+                'product_id' => (int) $request->validated('product_id'),
+                'quantity'   => $request->integer('quantity', 1),
+            ]);
     }
 
     public function addPresale(Request $request)
