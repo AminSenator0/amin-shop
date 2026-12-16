@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\StoreMaintenanceMiddleware::class,
             \App\Http\Middleware\TrackSiteVisit::class,
             \App\Http\Middleware\PostAuthAuditMiddleware::class,
+            \App\Http\Middleware\AccountActivityMiddleware::class,
             \App\Http\Middleware\MinifyHtml::class,
             \App\Http\Middleware\SecurityHeaders::class,
             AuditLogMiddleware::class,
