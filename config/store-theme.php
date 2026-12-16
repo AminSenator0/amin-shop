@@ -78,16 +78,16 @@ return [
             ],
         ],
 
-'royal_purple' => [
+'royal_pink' => [
     'name' => 'رز سلطنتی',
-    'description' => 'ترکیب رز صورتی و بنفش سلطنتی؛ شیک و مدرن',
+    'description' => 'صورتی رز با جزئیات بنفش ملایم؛ شیک، لطیف و چشم‌نواز',
     'primary' => '#E59CC6',
     'accent' => '#4B1D5F',
 
     'derivation' => [
         'surface' => '#C9A0DC',
-        'text_base' => '#4B1D5F',
-        'muted_base' => '#8E5BC6',
+        'text_base' => '#36213D',
+        'muted_base' => '#694778',
     ],
 ],
         'cream_gold' => [
