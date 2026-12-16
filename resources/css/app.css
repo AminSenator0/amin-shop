@@ -1703,10 +1703,15 @@
         @apply block leading-tight;
     }
 
-    .home-hero-title-solid {
-    color: #FFFFFF;
-    background-image: none;
-    -webkit-text-fill-color: #FFFFFF;
+.home-hero-title-solid {
+    background: none !important;
+    background-image: none !important;
+    background-clip: border-box !important;
+    -webkit-background-clip: border-box !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    opacity: 1 !important;
+    filter: none !important;
 }
     .home-hero-desc {
         @apply mt-5 max-w-lg text-base leading-8 text-shop-on-hero/85 sm:text-[1.05rem];
