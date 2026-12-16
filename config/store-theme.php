@@ -79,16 +79,16 @@ return [
         ],
 
 'royal_purple' => [
-    'name' => 'بنفش سلطنتی',
-    'description' => 'بنفش سلطنتی در کنار صورتی روشن؛ لوکس، لطیف و مدرن',
+    'name' => 'صورتی سلطنتی',
+    'description' => 'ترکیب صورتی لطیف و بنفش سلطنتی؛ ظریف، لوکس و چشم‌نواز',
     'primary' => '#F7D6E6',
-    'accent' => '#8E5BC6',
+    'accent' => '#4B1D5F',
 
-'derivation' => [
-    'surface' => '#F7D6E6',
-    'text_base' => '#4B1D5F',
-    'muted_base' => '#8E5BC6',
-],
+    'derivation' => [
+        'surface' => '#FFF1F7',
+        'text_base' => '#4B1D5F',
+        'muted_base' => '#8E5BC6',
+    ],
 ],
         'cream_gold' => [
             'name' => 'کرم طلایی',
