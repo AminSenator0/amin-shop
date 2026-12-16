@@ -87,8 +87,8 @@ return [
     'accent' => '#743B5B',
     'derivation' => [
         'surface' => '#FFF7FB',
-        'text_base' => '#FFFFFF',
-        'muted_base' => '#F8F5F7',
+        'text_base' => '#38232F',
+        'muted_base' => '#806477',
 
         'primary_hover_darken' => 0.12,
         'primary_dark_darken' => 0.25,
@@ -99,8 +99,8 @@ return [
         'border_lighten' => 0.72,
         'on_hero_lighten' => 0.88,
 
-'text_mix_weight' => 0.0,
-'muted_mix_weight' => 0.0,
+        'text_mix_weight' => 0.08,
+        'muted_mix_weight' => 0.12,
     ],
 ],
 
