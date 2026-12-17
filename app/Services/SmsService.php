@@ -43,45 +43,48 @@ class SmsService
                 'description' => 'وقتی وضعیت سفارش به «در حال آماده‌سازی» تغییر کند',
                 'kavenegar_sample' => 'سفارش %token از فروشگاه %token10 در حال آماده‌سازی است.',
                 'kavenegar_tokens' => ['شماره سفارش = token', 'نام فروشگاه = token10'],
-                'meli_sample' => 'سفارش {1} از فروشگاه {0} در حال آماده‌سازی است.',
-                'meli_tokens' => ['نام فروشگاه = {0}', 'شماره سفارش = {1}'],
-                'meli_vars' => ['token10', 'token'],
+                // ⚠️ ملی‌پیامک اجازه‌ی متغیر «نام فروشگاه» نمی‌دهد → حذف و بازشماری
+                'meli_sample' => 'سفارش {0} در حال آماده‌سازی است.',
+                'meli_tokens' => ['شماره سفارش = {0}'],
+                'meli_vars' => ['token'],
             ],
             'order_shipped' => [
                 'label' => 'ارسال سفارش',
                 'description' => 'وقتی سفارش ارسال شود یا کد رهگیری ثبت شود',
                 'kavenegar_sample' => 'سفارش %token از فروشگاه %token10 ارسال شد. کد رهگیری %token2 می‌باشد.',
                 'kavenegar_tokens' => ['شماره سفارش = token', 'کد رهگیری = token2', 'نام فروشگاه = token10'],
-                'meli_sample' => 'سفارش {1} از فروشگاه {0} ارسال شد. کد رهگیری {2} می‌باشد.',
-                'meli_tokens' => ['نام فروشگاه = {0}', 'شماره سفارش = {1}', 'کد رهگیری = {2}'],
-                'meli_vars' => ['token10', 'token', 'token2'],
+                'meli_sample' => 'سفارش {0} ارسال شد. کد رهگیری {1} می‌باشد.',
+                'meli_tokens' => ['شماره سفارش = {0}', 'کد رهگیری = {1}'],
+                'meli_vars' => ['token', 'token2'],
             ],
             'order_delivered' => [
                 'label' => 'تحویل سفارش',
                 'description' => 'وقتی وضعیت سفارش به «تحویل‌شده» تغییر کند',
                 'kavenegar_sample' => 'سفارش %token از فروشگاه %token10 تحویل داده شد. از خرید شما سپاسگزاریم.',
                 'kavenegar_tokens' => ['شماره سفارش = token', 'نام فروشگاه = token10'],
-                'meli_sample' => 'سفارش {1} از فروشگاه {0} تحویل داده شد. از خرید شما سپاسگزاریم.',
-                'meli_tokens' => ['نام فروشگاه = {0}', 'شماره سفارش = {1}'],
-                'meli_vars' => ['token10', 'token'],
+                'meli_sample' => 'سفارش {0} تحویل داده شد. از خرید شما سپاسگزاریم.',
+                'meli_tokens' => ['شماره سفارش = {0}'],
+                'meli_vars' => ['token'],
             ],
             'message_reply_notice' => [
                 'label' => 'اطلاع پاسخ تیکت',
                 'description' => 'وقتی ادمین با کانال «پنل + پیامک اطلاع‌رسانی» پاسخ دهد',
                 'kavenegar_sample' => 'فروشگاه %token10 اطلاع می‌دهد: پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری مراجعه کنید.',
                 'kavenegar_tokens' => ['شناسه پیام = token', 'نام فروشگاه = token10'],
-                'meli_sample' => 'فروشگاه {0} اطلاع می‌دهد: پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری مراجعه کنید.',
-                'meli_tokens' => ['نام فروشگاه = {0}'],
-                'meli_vars' => ['token10'],
+                // ⚠️ بدون نام فروشگاه این پترن متغیری ندارد → ارسال با پترن ممکن نیست
+                // (از حالت ساده استفاده می‌شود — فیکس در قدم ۲)
+                'meli_sample' => 'پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری مراجعه کنید.',
+                'meli_tokens' => [],
+                'meli_vars' => [],
             ],
             'message_reply_body' => [
                 'label' => 'متن پاسخ پیامکی',
                 'description' => 'وقتی ادمین با کانال «پاسخ با پیامک» متن را مستقیم بفرستد',
                 'kavenegar_sample' => 'پاسخ فروشگاه %token10: %token20 با سپاس.',
                 'kavenegar_tokens' => ['شناسه پیام = token', 'نام فروشگاه = token10', 'متن پاسخ = token20'],
-                'meli_sample' => 'پاسخ فروشگاه {0}: {1} با سپاس.',
-                'meli_tokens' => ['نام فروشگاه = {0}', 'متن پاسخ = {1}'],
-                'meli_vars' => ['token10', 'token20'],
+                'meli_sample' => 'پاسخ شما: {0} با سپاس.',
+                'meli_tokens' => ['متن پاسخ = {0}'],
+                'meli_vars' => ['token20'],
             ],
             'auth_otp' => [
                 'label' => 'کد ورود / ثبت‌نام (OTP)',
@@ -221,12 +224,13 @@ class SmsService
                 }
             }
 
-            if ($this->driver() === self::DRIVER_MELIPAYAMAK) {
-                $bodyId = StoreSettings::smsMeliBodyId($templateKey);
-                if ($bodyId > 0) {
-                    return $this->sendViaMelipayamakPattern($phone, $templateKey, $bodyId, $tokens);
+                if ($this->driver() === self::DRIVER_MELIPAYAMAK) {
+                    $bodyId = StoreSettings::smsMeliBodyId($templateKey);
+                    $catalogEntry = self::templateCatalog()[$templateKey] ?? [];
+                    if ($bodyId > 0 && ! empty($catalogEntry['meli_vars'])) {
+                        return $this->sendViaMelipayamakPattern($phone, $templateKey, $bodyId, $tokens);
+                    }
                 }
-            }
 
             Log::warning('SMS pattern/template missing; falling back to simple send', [
                 'driver' => $this->driver(),
