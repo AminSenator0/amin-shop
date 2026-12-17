@@ -86,6 +86,33 @@ class SmsService
                 'meli_tokens' => ['متن پاسخ = {0}'],
                 'meli_vars' => ['token20'],
             ],
+                        'exchange_approved' => [
+                'label' => 'تأیید درخواست تعویض',
+                'description' => 'پس از تأیید اولیه درخواست تعویض توسط مدیر',
+                'kavenegar_sample' => 'درخواست تعویض سفارش %token تأیید شد. لطفاً کالا را ارسال و کد رهگیری را در تیکت ثبت کنید.',
+                'kavenegar_tokens' => ['شماره سفارش = token'],
+                'meli_sample' => 'درخواست تعویض سفارش {0} تأیید شد. لطفاً کالا را ارسال کرده و کد رهگیری را در تیکت خود ثبت کنید.',
+                'meli_tokens' => ['شماره سفارش = {0}'],
+                'meli_vars' => ['token'],
+            ],
+            'exchange_rejected' => [
+                'label' => 'رد درخواست تعویض',
+                'description' => 'پس از رد درخواست تعویض توسط مدیر',
+                'kavenegar_sample' => 'درخواست تعویض سفارش %token رد شد. لطفاً برای مشاهده جزئیات به تیکت خود مراجعه کنید.',
+                'kavenegar_tokens' => ['شماره سفارش = token'],
+                'meli_sample' => 'درخواست تعویض سفارش {0} رد شد. لطفاً برای مشاهده جزئیات به تیکت خود مراجعه کنید.',
+                'meli_tokens' => ['شماره سفارش = {0}'],
+                'meli_vars' => ['token'],
+            ],
+            'exchange_final_approved' => [
+                'label' => 'تأیید نهایی تعویض',
+                'description' => 'پس از دریافت و تأیید نهایی کالای تعویضی',
+                'kavenegar_sample' => 'تعویض کالای سفارش %token تأیید نهایی شد. سفارش شما مجدداً در حال آماده‌سازی است.',
+                'kavenegar_tokens' => ['شماره سفارش = token'],
+                'meli_sample' => 'تعویض کالای سفارش {0} تأیید نهایی شد. سفارش شما مجدداً در حال آماده‌سازی است.',
+                'meli_tokens' => ['شماره سفارش = {0}'],
+                'meli_vars' => ['token'],
+            ],
             'auth_otp' => [
                 'label' => 'کد ورود / ثبت‌نام (OTP)',
                 'description' => 'ارسال کد یکبارمصرف برای ورود یا ثبت‌نام مشتری',
@@ -163,7 +190,32 @@ class SmsService
             'token10' => $storeName,
         ]);
     }
+    public function notifyExchangeApproved(string $phone, Order $order, string $storeName): bool
+    {
+        $text = "{$storeName}: درخواست تعویض سفارش {$order->order_number} تأیید شد. لطفاً کالا را ارسال کرده و کد رهگیری را در تیکت ثبت کنید.";
 
+        return $this->dispatch('exchange_approved', $phone, $text, [
+            'token' => $order->order_number,
+        ]);
+    }
+
+    public function notifyExchangeRejected(string $phone, Order $order, string $storeName): bool
+    {
+        $text = "{$storeName}: درخواست تعویض سفارش {$order->order_number} رد شد. لطفاً برای مشاهده جزئیات به تیکت خود مراجعه کنید.";
+
+        return $this->dispatch('exchange_rejected', $phone, $text, [
+            'token' => $order->order_number,
+        ]);
+    }
+
+    public function notifyExchangeFinalApproved(string $phone, Order $order, string $storeName): bool
+    {
+        $text = "{$storeName}: تعویض کالای سفارش {$order->order_number} تأیید نهایی شد. سفارش شما مجدداً در حال آماده‌سازی است.";
+
+        return $this->dispatch('exchange_final_approved', $phone, $text, [
+            'token' => $order->order_number,
+        ]);
+    }
     public function notifyMessageReply(string $phone, string $storeName, int|string $messageId): bool
     {
         $text = "{$storeName}: پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری خود مراجعه کنید.";
