@@ -33,7 +33,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return AuthRedirect::afterLogin(Auth::user());
+app(\App\Services\AccountSessionService::class)
+    ->record($request, Auth::user());
+
+return AuthRedirect::afterLogin(Auth::user());
     }
 
     /**

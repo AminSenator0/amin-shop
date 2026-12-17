@@ -34,7 +34,8 @@ class LoginController extends Controller
                 'email' => 'شما دسترسی مدیر ندارید.',
             ])->onlyInput('email');
         }
-
+app(\App\Services\AccountSessionService::class)
+    ->record($request, $user);
         return AuthRedirect::afterLogin($user, 'admin.dashboard');
     }
 }
