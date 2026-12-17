@@ -231,8 +231,44 @@ async function initAdminPanel() {
 
     initAutoSubmitSelects();
     initNavSearch();
+        initSidebarScrollRestore();
 }
+// ═══════════════════════════════════════════════
+// حفظ موقعیت اسکرول منوی ادمین بعد از رفرش
+// ═══════════════════════════════════════════════
+function initSidebarScrollRestore() {
+    const nav = document.getElementById('admin-nav');
+    if (!nav || nav.dataset.scrollRestoreBound === 'true') {
+        return;
+    }
+    nav.dataset.scrollRestoreBound = 'true';
 
+    // آیتم فعال را پیدا کن (aria-current / کلاس active / هر کلاسی که 'active' دارد)
+    const active = nav.querySelector('a[aria-current="page"]')
+        || nav.querySelector('a.active')
+        || nav.querySelector('a[class*="active"]');
+
+    if (active) {
+        const navRect = nav.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        const topOffset = 90; // فاصله‌ی آیتم فعال از بالای منو (فضای تنفس)
+        nav.scrollTop += (activeRect.top - navRect.top) - topOffset;
+        return;
+    }
+
+    // اگه آیتم فعالی پیدا نشد، آخرین موقعیت ذخیره‌شده را برگردون
+    const saved = sessionStorage.getItem('admin-nav-scroll');
+    if (saved !== null) {
+        nav.scrollTop = parseInt(saved, 10) || 0;
+    }
+
+    // قبل از رفتن به صفحه‌ی جدید، موقعیت اسکرول را ذخیره کن
+    nav.addEventListener('click', (event) => {
+        if (event.target.closest('a')) {
+            sessionStorage.setItem('admin-nav-scroll', String(nav.scrollTop));
+        }
+    });
+}
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAdminPanel);
 } else {
