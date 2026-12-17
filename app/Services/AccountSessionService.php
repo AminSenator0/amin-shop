@@ -11,55 +11,49 @@ use Illuminate\Support\Facades\Cache;
 
 class AccountSessionService
 {
-    /**
-     * ثبت ورود: اگر سشن فعلی (یا IP) قبلاً برای این کاربر ثبت شده فقط
-     * زمان فعالیت آپدیت می‌شود وگرنه رکورد جدید می‌سازد.
-     */
-    public function record(Request $request, User $user): AccountSession
-    {
-        $ip = (string) $request->ip();
-        $sessionId = $request->session()->getId();
+public function record(Request $request, User $user): AccountSession
+{
+    $ip = (string) $request->ip();
+    $sessionId = (string) $request->session()->getId();
 
-        // اول با session_id چک کن (دقت: دو دستگاه پشت یک IP خانه رکورد جدا می‌گیرند)
-        $session = AccountSession::query()
-            ->where('user_id', $user->id)
-            ->where('session_id', $sessionId)
-            ->first()
-            ?? AccountSession::query()
-                ->where('user_id', $user->id)
-                ->where('ip_address', $ip)
-                ->latest('id')
-                ->first();
+    // هر نشست فقط با شناسه واقعی خودش شناسایی می‌شود؛ IP معیار ادغام نیست.
+    $session = AccountSession::query()
+        ->where('user_id', $user->id)
+        ->where('session_id', $sessionId)
+        ->first();
 
-        if ($session) {
-            $session->update([
-                'session_id' => $sessionId,
-                'last_active_at' => now(),
-            ]);
-
-            return $session;
-        }
-
-        // GeoIP کاملاً اختیاری — هر خطایی نباید ورود را بشکند یا کند کند
-        $geo = ['country' => null, 'city' => null];
-        try {
-            $geo = GeoIp::lookup($ip) ?? $geo;
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[GeoIP] lookup failed for '.$ip.': '.$e->getMessage());
-        }
-
-        return AccountSession::create([
-            'user_id' => $user->id,
-            'session_id' => $sessionId,
+    if ($session) {
+        $session->update([
             'ip_address' => $ip,
-            'user_agent' => substr((string) $request->userAgent(), 0, 500),
-            'browser' => UserAgentParser::browser($request->userAgent()),
-            'os' => UserAgentParser::os($request->userAgent()),
-            'country' => $geo['country'] ?? null,
-            'city' => $geo['city'] ?? null,
             'last_active_at' => now(),
         ]);
+
+        return $session;
     }
+
+    // GeoIP اختیاری است و نباید ورود کاربر را مختل کند.
+    $geo = ['country' => null, 'city' => null];
+
+    try {
+        $geo = GeoIp::lookup($ip) ?? $geo;
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::warning(
+            '[GeoIP] lookup failed for '.$ip.': '.$e->getMessage()
+        );
+    }
+
+    return AccountSession::create([
+        'user_id' => $user->id,
+        'session_id' => $sessionId,
+        'ip_address' => $ip,
+        'user_agent' => substr((string) $request->userAgent(), 0, 500),
+        'browser' => UserAgentParser::browser($request->userAgent()),
+        'os' => UserAgentParser::os($request->userAgent()),
+        'country' => $geo['country'] ?? null,
+        'city' => $geo['city'] ?? null,
+        'last_active_at' => now(),
+    ]);
+}
 
     /**
      * به‌روزرسانی «آخرین فعالیت» در حین استفاده کاربر — با throttle

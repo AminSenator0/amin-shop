@@ -69,19 +69,7 @@ class AppServiceProvider extends ServiceProvider
         // Event Listeners (Audit Logging)
         // ═══════════════════════════════════════════════
 
-        // ثبت نشست فعال کاربر هنگام ورود (IP جدید = نشست جدید، مثل تلگرام)
-        Event::listen(Login::class, function (Login $event) {
-            if (app()->runningInConsole()) {
-                return;
-            }
 
-            try {
-                app(\App\Services\AccountSessionService::class)
-                    ->record(request(), $event->user);
-            } catch (\Throwable $e) {
-                Log::error('AccountSession record failed: '.$e->getMessage());
-            }
-        });
 
         // Event::listen(Login::class, [LogAuthenticationEvents::class, 'handleLogin']);
         // Event::listen(Failed::class, [LogAuthenticationEvents::class, 'handleFailed']);
