@@ -277,7 +277,7 @@ class ExchangeService
             $order = $locked->order;
         });
 
-        $this->notifyUser($order, "درخواست تعویض سفارش {$order->order_number} تایید شد. لطفاً کالا را ارسال و کد رهگیری را در تیکت ثبت کنید.");
+       $this->notifyExchangeUser($order, 'approved');
     }
 
     public function reject(ExchangeRequest $exchange, User $admin, string $reason): void
@@ -309,7 +309,7 @@ class ExchangeService
             $order = $locked->order;
         });
 
-        $this->notifyUser($order, "درخواست تعویض سفارش {$order->order_number} رد شد. جزئیات را در تیکت خود ببینید.");
+        $this->notifyExchangeUser($order, 'rejected');
     }
 
     // ─────────────────────────────────────────────
@@ -387,7 +387,7 @@ class ExchangeService
             $this->botMessage($locked, "کالای شما دریافت و تایید شد ✅\nسفارش {$order->order_number} مجدداً در حال آماده‌سازی است و به‌زودی برایتان ارسال می‌شود.\nاین تیکت {$autoCloseDays} روز دیگر به‌صورت خودکار بسته می‌شود.");
         });
 
-        $this->notifyUser($order, "تعویض کالای سفارش {$order->order_number} تایید نهایی شد؛ سفارش شما در حال آماده‌سازی است.");
+        $this->notifyExchangeUser($order, 'final_approved');
     }
 
     // ─────────────────────────────────────────────
@@ -545,26 +545,31 @@ class ExchangeService
         return "ممنون! حالا لطفاً دلیل یا مشکل کالا را به‌صورت کامل توضیح دهید. در صورت نیاز می‌توانید تا {$maxPhotos} عکس هم ارسال کنید. سپس دکمه «ثبت نهایی و ارسال برای بررسی» را بزنید.";
     }
 
-    private function notifyUser(?Order $order, string $text): void
-    {
-        if (! $order) {
-            return;
-        }
-
-        $phone = $this->orders->resolvePhone($order);
-
-        if (! $phone) {
-            return;
-        }
-
-        $storeName = StoreSettings::get('store_name', config('app.name'));
-
-        try {
-            $this->sms->send($phone, "{$storeName}: {$text}");
-        } catch (\Throwable $e) {
-            report($e); // خطای پیامک نباید فرایند اصلی را خراب کند
-        }
+private function notifyExchangeUser(?Order $order, string $status): void
+{
+    if (! $order) {
+        return;
     }
+
+    $phone = $this->orders->resolvePhone($order);
+
+    if (! $phone) {
+        return;
+    }
+
+    $storeName = StoreSettings::get('store_name', config('app.name'));
+
+    try {
+        match ($status) {
+            'approved' => $this->sms->notifyExchangeApproved($phone, $order, $storeName),
+            'rejected' => $this->sms->notifyExchangeRejected($phone, $order, $storeName),
+            'final_approved' => $this->sms->notifyExchangeFinalApproved($phone, $order, $storeName),
+            default => null,
+        };
+    } catch (\Throwable $e) {
+        report($e);
+    }
+}
 
     private function botMessage(ExchangeRequest $exchange, string $body): ExchangeMessage
     {
