@@ -103,6 +103,9 @@ class StoreSettingsRequest extends FormRequest
             'sms_meli_body_message_reply_notice' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
             'sms_meli_body_message_reply_body' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
             'sms_meli_body_auth_otp' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
+            'sms_meli_body_exchange_approved' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
+            'sms_meli_body_exchange_rejected' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
+            'sms_meli_body_exchange_final_approved' => ['nullable', 'string', 'max:20', 'regex:/^\d*$/'],
             'mail_mailer' => ['nullable', 'string', Rule::in(['log', 'smtp'])],
             'mail_host' => ['nullable', 'string', 'max:255'],
             'mail_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
@@ -141,6 +144,9 @@ class StoreSettingsRequest extends FormRequest
             'sms_meli_body_message_reply_notice.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
             'sms_meli_body_message_reply_body.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
             'sms_meli_body_auth_otp.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
+            'sms_meli_body_exchange_approved.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
+            'sms_meli_body_exchange_rejected.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
+            'sms_meli_body_exchange_final_approved.regex' => 'کد متن ملی‌پیامک فقط عدد است (bodyId).',
         ];
     }
 
