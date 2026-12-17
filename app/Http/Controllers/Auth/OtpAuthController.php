@@ -99,10 +99,13 @@ class OtpAuthController extends Controller
 
         $this->clearOtpChallenge();
 
-        Auth::login($user, $request->boolean('remember'));
-        $request->session()->regenerate();
+Auth::login($user, $request->boolean('remember'));
+$request->session()->regenerate();
 
-        return AuthRedirect::afterLogin($user);
+app(\App\Services\AccountSessionService::class)
+    ->record($request, $user);
+
+return AuthRedirect::afterLogin($user);
     }
 
     public function sendRegister(Request $request): RedirectResponse
@@ -217,11 +220,14 @@ class OtpAuthController extends Controller
 
         $this->clearOtpChallenge();
 
-        event(new Registered($user));
-        Auth::login($user);
-        $request->session()->regenerate();
+event(new Registered($user));
+Auth::login($user);
+$request->session()->regenerate();
 
-        return redirect()->route('user.dashboard');
+app(\App\Services\AccountSessionService::class)
+    ->record($request, $user);
+
+return redirect()->route('user.dashboard');
     }
 
     private function validatedDestination(Request $request, string $channel): string

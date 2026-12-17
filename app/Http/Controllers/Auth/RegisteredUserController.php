@@ -45,8 +45,12 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user);
+Auth::login($user);
+$request->session()->regenerate();
 
-        return redirect(route('user.dashboard', absolute: false));
+app(\App\Services\AccountSessionService::class)
+    ->record($request, $user);
+
+return redirect(route('user.dashboard', absolute: false));
     }
 }
