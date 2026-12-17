@@ -73,7 +73,7 @@ class SmsService
                 'kavenegar_tokens' => ['شناسه پیام = token', 'نام فروشگاه = token10'],
                 'meli_sample' => 'پاسخ جدیدی برای پیام شما در فروشگاه ثبت شد. لطفاً برای مشاهده پاسخ به پنل کاربری مراجعه کنید. کد اطلاع‌رسانی: {0}',
                 'meli_tokens' => ['کد اطلاع‌رسانی = {0}'],
-                'meli_vars' => ['token'],
+                'meli_vars' => ['meli_token'],
             ],
             'message_reply_body' => [
                 'label' => 'متن پاسخ پیامکی',
