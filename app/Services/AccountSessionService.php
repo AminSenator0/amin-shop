@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\GeoIp;
 use App\Support\UserAgentParser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class AccountSessionService
 {

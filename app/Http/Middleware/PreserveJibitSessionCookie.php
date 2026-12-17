@@ -9,9 +9,12 @@ class PreserveJibitSessionCookie
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $isJibitCallback = $request->isMethod('POST')
-            && $request->is('payment/callback')
-            && $request->query('gateway') === 'jibit';
+$isJibitCallback = $request->isMethod('POST')
+    && in_array($request->path(), [
+        'payment/callback',
+        'wallet/callback',
+    ], true)
+    && $request->query('gateway') === 'jibit';
 
         $sessionCookie = (string) config('session.cookie');
         $hadSessionCookie = $request->cookies->has($sessionCookie);
