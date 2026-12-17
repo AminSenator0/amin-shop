@@ -107,6 +107,9 @@ class StoreSettings
         'sms_meli_body_message_reply_notice' => '',
         'sms_meli_body_message_reply_body' => '',
         'sms_meli_body_auth_otp' => '',
+        'sms_meli_body_exchange_approved' => '',
+        'sms_meli_body_exchange_rejected' => '',
+        'sms_meli_body_exchange_final_approved' => '',
         // ایمیل / SMTP (خالی = استفاده از .env در صورت وجود)
         'mail_mailer' => 'log',
         'mail_host' => '',
