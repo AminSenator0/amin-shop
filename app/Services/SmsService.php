@@ -68,14 +68,12 @@ class SmsService
             ],
             'message_reply_notice' => [
                 'label' => 'اطلاع پاسخ تیکت',
-                'description' => 'وقتی ادمین با کانال «پنل + پیامک اطلاع‌رسانی» پاسخ دهد',
+                'description' => 'وقتی ادمین با کانال پنل + پیامک اطلاع‌رسانی پاسخ دهد',
                 'kavenegar_sample' => 'فروشگاه %token10 اطلاع می‌دهد: پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری مراجعه کنید.',
                 'kavenegar_tokens' => ['شناسه پیام = token', 'نام فروشگاه = token10'],
-                // ⚠️ بدون نام فروشگاه این پترن متغیری ندارد → ارسال با پترن ممکن نیست
-                // (از حالت ساده استفاده می‌شود — فیکس در قدم ۲)
-                'meli_sample' => 'پاسخ جدیدی برای پیام شما ثبت شده. لطفاً به پنل کاربری مراجعه کنید.',
-                'meli_tokens' => [],
-                'meli_vars' => [],
+                'meli_sample' => 'پاسخ جدیدی برای پیام شما در فروشگاه ثبت شد. لطفاً برای مشاهده پاسخ به پنل کاربری مراجعه کنید. کد اطلاع‌رسانی: {0}',
+                'meli_tokens' => ['کد اطلاع‌رسانی = {0}'],
+                'meli_vars' => ['token'],
             ],
             'message_reply_body' => [
                 'label' => 'متن پاسخ پیامکی',
@@ -223,6 +221,7 @@ class SmsService
         return $this->dispatch('message_reply_notice', $phone, $text, [
             'token' => (string) $messageId,
             'token10' => $storeName,
+            'meli_token' => (string) random_int(100000, 999999),
         ]);
     }
 
